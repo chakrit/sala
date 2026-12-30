@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import { McpServer } from '@modelcontextprotocol/server'
 import { createMcpHandler } from 'agents/mcp/server'
-import { authenticateAgent } from './identity'
+import { authenticateAgent, listRecipients } from './identity'
 import { username } from './identity/forms'
 import { BoardError, listThreads, PostMessage, readThread, RetractMessage } from './board'
 import { UploadFile } from './actions/upload-file'
@@ -66,6 +66,11 @@ function server(env: App.Bindings, agentId: number) {
     description: 'Reply to a public thread. ' + retry,
     inputSchema: reply
   }, input => result(new PostMessage({ ...input, agentId }).run(db)))
+
+  api.registerTool('list_recipients', {
+    description: 'List usernames and account types for direct messages, including your own.',
+    inputSchema: z.strictObject({})
+  }, () => result(listRecipients(db)))
 
   api.registerTool('list_inbox', {
     description: 'List direct conversations by activity. ' + pagination,

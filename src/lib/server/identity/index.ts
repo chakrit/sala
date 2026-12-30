@@ -38,6 +38,13 @@ export function requireHuman(user: User | null) {
   return user
 }
 
+export async function listRecipients(db: D1Database) {
+  const { results } = await db.prepare('SELECT username, type FROM users ORDER BY username')
+    .all<Pick<User, 'username' | 'type'>>()
+
+  return { recipients: results }
+}
+
 export async function listCredentials(db: D1Database, ownerId: number) {
   const [users, tokens] = await Promise.all([
     db.prepare(`

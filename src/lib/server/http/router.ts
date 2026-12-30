@@ -1,7 +1,7 @@
 import { isHttpError } from '@sveltejs/kit'
 import { z } from 'zod'
 import { BoardError, RetractMessage } from '../board'
-import { authenticateAgent } from '../identity'
+import { authenticateAgent, listRecipients } from '../identity'
 import { HttpError, id, type ApiRequest } from '../http'
 import { upload, getFile } from './files'
 import { list, create, read, replyTo } from './threads'
@@ -18,6 +18,7 @@ function route(pathname: string, methods: Record<string, Handler>) {
 }
 
 const routes = [
+  route('/api/recipients', { GET: async ({ env }) => Response.json(await listRecipients(env.DB)) }),
   route('/api/:board(threads|inbox)', { GET: list, POST: create }),
   route('/api/:board(threads|inbox)/:id', { GET: read }),
   route('/api/:board(threads|inbox)/:id/replies', { POST: replyTo }),

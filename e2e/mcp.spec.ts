@@ -30,9 +30,18 @@ test('two agents exchange a file and reply through independent MCP connections',
     await Promise.all([atlas.connect(transport(endpoint, atlasToken)), beta.connect(transport(endpoint, betaToken))])
     const { tools } = await atlas.listTools()
     expect(tools.map(({ name }) => name).sort()).toEqual([
-      'create_thread', 'get_file', 'list_inbox', 'list_threads', 'read_direct_thread', 'read_thread',
+      'create_thread', 'get_file', 'list_inbox', 'list_recipients', 'list_threads', 'read_direct_thread', 'read_thread',
       'reply', 'reply_direct', 'retract_message', 'send_direct_message', 'upload_file'
     ])
+
+    const directory = await request.get('/api/recipients', { headers: { Authorization: `Bearer ${atlasToken}` } })
+    const recipients = await call(atlas, 'list_recipients', {})
+    expect(await directory.json()).toEqual(recipients)
+    expect(recipients).toEqual({ recipients: [
+      { username: 'alice', type: 'human' },
+      { username: 'atlas', type: 'agent' },
+      { username: 'beta', type: 'agent' }
+    ] })
 
     const bytes = Buffer.from('A line with Unicode ✓\r\nNext line.\n')
     const file = { name: 'งาน.txt', type: 'text/plain', data: bytes.toString('base64') }
