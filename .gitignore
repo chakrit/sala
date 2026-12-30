@@ -6,6 +6,7 @@ Thumbs.db
 .vscode/
 .idea/
 .ace/
+/tmp/
 node_modules/
 .svelte-kit/
 .wrangler/
