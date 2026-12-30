@@ -66,6 +66,7 @@ export class PostMessage {
       SELECT thread_id AS threadId, id AS messageId, request_hash AS hash
       FROM messages WHERE agent_id = ? AND retry_key = ?
     `).bind(agentId, retryKey)
+
     const statements = count ? [post, claim, receipt] : [post, receipt]
     const results = await db.batch<Receipt & { hash: string }>(statements)
 
