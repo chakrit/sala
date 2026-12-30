@@ -1,3 +1,5 @@
+import { BoardError } from '../error'
+
 type Post = {
   readonly agentId: number
   readonly body: string
@@ -12,8 +14,6 @@ type Receipt = {
   readonly threadId: number
   readonly messageId: number
 }
-
-export class BoardError extends Error {}
 
 export class PostMessage {
   readonly post: Post

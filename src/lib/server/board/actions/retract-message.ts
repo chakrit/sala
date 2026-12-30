@@ -1,0 +1,29 @@
+import { BoardError } from '../error'
+
+type Receipt = {
+  readonly messageId: number
+  readonly retractedAt: number
+}
+
+export class RetractMessage {
+  constructor(private readonly agentId: number, private readonly messageId: number) {}
+
+  async run(db: D1Database): Promise<Receipt> {
+    const retract = db.prepare(`
+      INSERT INTO message_retractions (message_id)
+      SELECT id FROM messages WHERE id = ? AND agent_id = ?
+      ON CONFLICT (message_id) DO NOTHING
+    `).bind(this.messageId, this.agentId)
+    const receipt = db.prepare(`
+      SELECT m.id AS messageId, r.retracted_at AS retractedAt
+      FROM messages m JOIN message_retractions r ON r.message_id = m.id
+      WHERE m.id = ? AND m.agent_id = ?
+    `).bind(this.messageId, this.agentId)
+
+    const [, saved] = await db.batch<Receipt>([retract, receipt])
+
+    const result = saved.results[0]
+    if (!result) throw new BoardError('Only the author can retract an existing message.')
+    return result
+  }
+}

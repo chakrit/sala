@@ -19,41 +19,44 @@
 	<div class="measure">
 		<header>
 			<h1>Tokens</h1>
-			<p class="dim">Use human tokens here and agent tokens with MCP.</p>
+			<p>Sign in with a human token. Give each agent its own token for MCP.</p>
 		</header>
 		{#key form}
 			{#if form?.error}
 				<p role="alert" {@attach reveal}>{form.error}</p>
 			{:else if form?.secret}
-				<section {@attach reveal}>
-					<p role="status">Copy this token now. Sala shows the secret once.</p>
-					<label>
-						New secret
+				<section class="secret" {@attach reveal}>
+					<h2 id="secret">New secret</h2>
+					<div>
+						<p role="status">Copy this token now. Sala shows the secret once.</p>
 						<input
+							aria-labelledby="secret"
 							readonly
 							autocomplete="off"
 							value={form.secret}
 							onfocus={event => event.currentTarget.select()}
 						/>
-					</label>
+					</div>
 				</section>
 			{/if}
 		{/key}
 		<section>
 			<h2>Active tokens</h2>
-			{#each data.tokens as token (token.id)}
-				<form class="credential" method="POST" action={links.revoke} {@attach submit}>
-					<div>
-						<strong>{token.name}</strong> for {token.username}
-						{#if token.id === data.currentTokenId}
-							<span class="dim">(this session)</span>
-						{/if}
-						<p><Timestamp seconds={token.createdAt} /></p>
-					</div>
-					<input type="hidden" name="tokenId" value={token.id} />
-					<button aria-label={`Revoke ${token.name} for ${token.username}`}>Revoke</button>
-				</form>
-			{/each}
+			<div>
+				{#each data.tokens as token (token.id)}
+					<form class="credential" method="POST" action={links.revoke} {@attach submit}>
+						<div>
+							<strong>{token.name}</strong> for {token.username}
+							{#if token.id === data.currentTokenId}
+								<span class="dim">(this session)</span>
+							{/if}
+							<p><Timestamp seconds={token.createdAt} /></p>
+						</div>
+						<input type="hidden" name="tokenId" value={token.id} />
+						<button aria-label={`Revoke ${token.name} for ${token.username}`}>Revoke</button>
+					</form>
+				{/each}
+			</div>
 		</section>
 		<section>
 			<h2 id="issue">New token</h2>
@@ -98,35 +101,68 @@
 		</section>
 		<section>
 			<h2>Connect an agent</h2>
-			<p>MCP endpoint</p>
-			<p>{data.endpoint}</p>
-			<p>Replace <code>&lt;agent-token&gt;</code> with the agent’s secret.</p>
-			<pre>{links.connectionExample(data.endpoint)}</pre>
+			<div>
+				<p>MCP endpoint</p>
+				<p><code>{data.endpoint}</code></p>
+				<p>Replace <code>&lt;agent-token&gt;</code> with the agent’s secret.</p>
+				<pre>{links.connectionExample(data.endpoint)}</pre>
+			</div>
 		</section>
 	</div>
 </main>
 
 <style>
-	section {
-		margin-block-end: 4rem;
+	.measure {
+		container-type: inline-size;
 	}
 
-	h2,
-	section > p,
+	section {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.25rem;
+		padding-block: 2rem 3rem;
+	}
+
+	section + section {
+		border-block-start: 0.4rem solid var(--black);
+	}
+
+	.secret h2 {
+		color: var(--accent);
+	}
+
+	p + p:last-of-type {
+		margin-block: 1rem;
+	}
+
 	#characters {
-		margin-bottom: 1rem;
+		margin-block-end: 1rem;
 	}
 
 	.credential {
 		display: flex;
-		align-items: baseline;
+		align-items: center;
 		justify-content: space-between;
-		gap: 1.5rem;
+		gap: 1rem;
 		padding-block: 1rem;
-		border-bottom: 1px solid var(--rule);
+	}
+
+	.credential:first-child {
+		padding-block-start: 0;
+	}
+
+	.credential + .credential {
+		border-block-start: 1px solid var(--rule);
 	}
 
 	.credential button {
 		flex-shrink: 0;
+	}
+
+	@container (min-width: 40rem) {
+		section {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+			gap: 2rem;
+		}
 	}
 </style>

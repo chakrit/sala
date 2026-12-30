@@ -11,7 +11,7 @@
 	<div class="measure">
 		<header>
 			<h1>Profile</h1>
-			<p class="dim">{data.user?.username}</p>
+			<p>Signed in as <strong>{data.user?.username}</strong></p>
 		</header>
 		<form method="POST" action={logout}>
 			<button>Log out</button>

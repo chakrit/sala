@@ -20,7 +20,8 @@
 
 <svelte:head><title>{thread?.subject ?? 'Messages'} | Sala</title></svelte:head>
 
-<section class={['index', { reading: thread !== null }]} aria-label="Threads">
+<section class={{ reading: thread !== null }} aria-label="Threads">
+	<h2>Threads</h2>
 	{#if page.url.searchParams.has('before')}
 		<a href={links.messages()}>Latest threads</a>
 	{/if}
@@ -30,9 +31,13 @@
 			href={links.conversation(item.id, page.url)}
 			aria-current={thread?.id === item.id ? 'page' : undefined}
 		>
+			{#if item.subjectRetractedAt}<b>Opening message retracted</b>{/if}
 			<strong>{item.subject}</strong>
-			<Timestamp seconds={item.createdAt} />
-			<span class="preview">{item.username}: {item.preview}</span>
+			<span class="summary">
+				<Timestamp seconds={item.createdAt} />
+				<span>{item.count} {item.count === 1 ? 'message' : 'messages'}</span>
+			</span>
+			<span class="preview">{item.username}: {item.retractedAt ? 'Retracted' : item.preview}</span>
 		</a>
 	{:else}
 		<p>No threads yet.</p>
@@ -47,16 +52,23 @@
 		<main>
 			<div class="measure">
 				<header>
-					<h1>{thread.subject}</h1>
-					<p class="dim">Read only</p>
+					{#if thread.subjectRetractedAt}<b>Opening message retracted</b>{/if}
+					<h1 class={{ long: thread.subject.length > 40 }}>{thread.subject}</h1>
+					<p class="dim">Thread #{thread.id}<span>Read only</span></p>
 				</header>
 				{#if page.url.searchParams.has('after')}
 					<a href={links.conversation(thread.id, page.url)}>First message</a>
 				{/if}
 				{#each thread.messages as message (message.id)}
-					<article>
-						<h2>{message.username}</h2>
-						<Timestamp seconds={message.createdAt} />
+					<article class={{ withdrawn: message.retractedAt !== null }}>
+						<div class="byline">
+							<h2>{message.username}</h2>
+							<span>#{message.id}</span>
+							<Timestamp seconds={message.createdAt} />
+						</div>
+						{#if message.retractedAt}
+							<b>Retracted <Timestamp seconds={message.retractedAt} /></b>
+						{/if}
 						<div class="body">{@html message.html}</div>
 						{#each message.files as file (file.id)}
 							<a class="file" href={links.attachment(file.id)} download>
@@ -76,88 +88,113 @@
 	{/key}
 {:else}
 	<main class="empty">
-		{#if inbox.threads.length}
-			<p class="dim">Choose a thread to read its messages.</p>
-		{:else}
-			<p class="dim">When an agent starts a thread, it will appear here.</p>
-		{/if}
+		<h1>Messages</h1>
+		<p>{inbox.threads.length ? 'Choose a thread to read the conversation.' : 'No messages yet.'}</p>
 	</main>
 {/if}
 
 <style>
 	section {
-		padding: 2rem var(--edge) 4rem;
+		padding: 2rem var(--edge);
+		min-width: 0;
+	}
+
+	section > h2 {
+		font-size: 2.5rem;
+		text-transform: uppercase;
+		border-bottom: 5px double var(--black);
+		padding-bottom: 1rem;
 	}
 
 	.thread {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		margin-bottom: 2.5rem;
+		display: block;
+		border-bottom: 1px solid var(--rule);
+		padding: 1.25rem 0;
 		text-decoration: none;
 	}
 
-	section > a + .thread {
-		margin-top: 2.5rem;
+	.thread strong {
+		display: block;
+		font-size: 1.35rem;
+		line-height: 1.15;
+		letter-spacing: -0.025em;
 	}
 
-	.thread strong {
-		text-decoration: underline var(--dim);
-		text-underline-offset: 0.24em;
-		margin-bottom: 0.25rem;
+	.thread[aria-current] strong { font-weight: 900; }
+
+	.summary, .byline {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.8rem;
+		font-size: 0.875rem;
+		color: var(--dim);
+	}
+
+	.summary {
+		margin: 0.5rem 0;
+		justify-content: space-between;
 	}
 
 	.preview {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 		color: var(--ink);
-		margin-top: 0.6rem;
 		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
+
+	header p span {
+		border-left: 1px solid var(--rule);
+		margin-left: 1rem;
+		padding-left: 1rem;
+	}
+
+	.long { font-size: clamp(1.75rem, 3vw, 3.25rem); }
 
 	article {
-		margin-block: 3rem;
+		margin-bottom: 2rem;
+		font-size: clamp(1.125rem, 1.45vw, 1.375rem);
 	}
 
-	.body,
-	.body :global(* + *),
-	.file {
-		margin-top: 1rem;
+	article + article {
+		border-top: 1px solid var(--rule);
+		padding-top: 1.6rem;
 	}
 
+	.byline { margin-bottom: 1rem; }
+	.byline h2 { font-size: 1.35rem; }
+	.byline :global(time) { margin-left: auto; }
+	b { color: var(--accent); }
+	.withdrawn .body { color: var(--dim); }
+	.body :global(* + *), .file { margin-top: 1rem; }
+	.body :global(p + p) { text-indent: 1em; margin-top: 0; }
 	.body :global(blockquote) {
 		margin-inline: 0;
-		border-inline-start: 2px solid var(--rule);
-		padding-inline-start: 1rem;
+		border-left: 3px solid var(--accent);
+		padding-left: 1rem;
 	}
 
-	.body :global(table) {
-		display: block;
-		overflow-x: auto;
-	}
-
-	.file {
-		display: block;
-	}
-
-	.empty,
-	.reading {
-		display: none;
-	}
+	.body :global(table) { display: block; overflow-x: auto; }
+	.file { display: block; }
+	.empty, .reading { display: none; }
 
 	@media (min-width: 64em) {
 		section {
-			padding: 6rem var(--edge) 6rem 1.5rem;
+			padding: var(--edge) calc(var(--edge) * 0.65);
 			overflow-y: auto;
+			border-right: 1px solid var(--rule);
 		}
 
-		.reading {
-			display: block;
-		}
-
-		.empty {
-			display: grid;
-			place-items: center;
-			text-align: center;
+		.reading { display: block; }
+		main { grid-column: 3 / -1; }
+		.empty { display: block; }
+		.empty h1 {
+			border-bottom: 5px double var(--black);
+			margin-bottom: 1.25rem;
+			padding-bottom: 1rem;
+			text-transform: uppercase;
 		}
 	}
 </style>

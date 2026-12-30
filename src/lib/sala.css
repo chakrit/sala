@@ -1,158 +1,120 @@
+@import '@fontsource/iosevka/400.css';
+@import '@fontsource/iosevka/700.css';
+@import '@fontsource/iosevka/900.css';
+
 :root {
-	--ink: #2c3046;
-	--paper: #f2f2f7;
-	--dim: #59617a;
-	--accent: #874520;
-	--rule: #c6c8d7;
-	--edge: 24px;
-	font: 14px/1.5 Menlo, Consolas, monospace;
-	font-kerning: normal;
-	font-variant-numeric: oldstyle-nums proportional-nums;
-	background: var(--paper);
+	--paper: #f7f5ec;
+	--black: #191914;
+	--ink: #34342f;
+	--dim: #64635d;
+	--rule: #c6c4b9;
+	--accent: #bb321b;
+	--edge: clamp(1.25rem, 3.2vw, 3.6rem);
+	font: 100%/1.5 Iosevka, monospace;
 	color: var(--ink);
+	background: var(--paper);
 	overflow-wrap: anywhere;
 }
 
-* {
-	box-sizing: border-box;
+* { box-sizing: border-box; }
+
+body, h1, h2, h3, h4, h5, h6, p, pre { margin: 0; }
+
+h1, h2, h3, h4, h5, h6 {
+	color: var(--black);
+	font-weight: 900;
+	line-height: 1.05;
+	letter-spacing: -0.035em;
 }
 
-body,
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-p,
-pre {
-	margin: 0;
+h1 {
+	font-size: clamp(2.75rem, 5vw, 5.5rem);
+	text-wrap: balance;
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-	font-size: inherit;
-}
+h2 { font-size: 1.65rem; }
 
-.index {
-	--ink: #f2f2f7;
-	--paper: #2c3046;
-	--dim: #b9bfd4;
-	--accent: #ffc297;
-	--rule: #505570;
-	background: var(--paper);
-	color: var(--ink);
-	font-size: 13px;
-}
+.dim, time { color: var(--dim); }
 
-.dim,
 time {
-	color: var(--dim);
+	font-size: 0.875rem;
+	white-space: nowrap;
 }
 
-a,
-button {
+a {
 	color: inherit;
-	text-decoration: underline var(--dim);
-	text-underline-offset: 0.24em;
+	text-underline-offset: 0.18em;
+	text-decoration-thickness: 1px;
 }
 
-a[aria-current] {
-	color: var(--accent);
-	text-decoration-color: currentColor;
-}
-
-@media (hover: hover) {
-	a:hover,
-	button:hover {
-		color: var(--accent);
-		text-decoration-color: currentColor;
-	}
-}
-
-@media (prefers-reduced-motion: no-preference) {
-	a,
-	button {
-		transition: color 0.2s ease-out;
-	}
-}
+a:hover, a[aria-current], [role='alert'] { color: var(--accent); }
 
 :focus-visible {
 	outline: 2px solid var(--accent);
-	outline-offset: 4px;
+	outline-offset: 3px;
 }
 
-button,
-input,
-select,
-code,
-pre {
-	font: inherit;
-}
+button, input, select, code, pre { font: inherit; }
 
 button {
 	cursor: pointer;
-	padding: 0.6rem 0;
-	background: none;
-	border: none;
+	padding: 0.75rem 1.5rem;
+	background: var(--black);
+	color: var(--paper);
+	font-weight: 700;
+	border: 0;
 }
 
-input,
-select {
+button:hover { background: var(--accent); }
+
+label { font-weight: 700; }
+
+input, select {
 	display: block;
 	width: 100%;
-	padding: 0.5rem;
-	margin-block: 0.4rem 1rem;
+	padding: 0.7rem;
+	margin-block: 0.35rem 1.25rem;
 	border: 1px solid var(--dim);
-	color: var(--ink);
-	background: var(--paper);
-	font-size: 16px;
+	border-radius: 0;
+	color: var(--black);
+	background: transparent;
+	font-weight: 400;
 }
 
-[role='alert'] {
-	color: var(--accent);
-	margin-block: 1rem;
-}
+[role='alert'] { margin-block: 1rem; }
 
 pre {
 	overflow-x: auto;
-	padding: 1rem;
-	background: #e4e6f0;
+	padding: 1.2rem;
+	background: var(--black);
+	color: var(--paper);
+	font-size: 0.95rem;
 }
 
 main {
 	min-width: 0;
-	background: var(--paper);
-	padding: 3rem max(var(--edge), env(safe-area-inset-right))
-		6rem max(var(--edge), env(safe-area-inset-left));
+	padding: 2rem var(--edge) 4rem;
 }
 
 .measure {
-	max-width: 36rem;
+	max-width: 48rem;
 	margin-inline: auto;
 }
 
 .measure > header {
-	text-align: center;
-	margin-block-end: 3rem;
+	padding-bottom: 1.25rem;
+	margin-bottom: 2rem;
+	border-bottom: 5px double var(--black);
 }
 
+.measure > header h1 { text-transform: uppercase; }
+
+.measure > header p { margin-top: 0.8rem; }
+
 @media (min-width: 64em) {
-	:root {
-		--edge: calc(3vw + 1rem);
-	}
-
 	main {
-		grid-column: 3;
+		grid-column: 2 / -1;
 		overflow-y: auto;
-		padding-block-start: 6rem;
-	}
-
-	.measure > header {
-		margin-block-end: 6rem;
+		padding-top: var(--edge);
 	}
 }

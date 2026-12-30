@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { expect, test } from 'vitest';
-import { BoardError, listThreads, PostMessage, readThread } from '../src/lib/server/board';
+import { BoardError, listThreads, PostMessage, readThread, RetractMessage } from '../src/lib/server/board';
 
 const db = env.DB;
 
@@ -21,6 +21,35 @@ test('retries return the original receipt without changing the thread', async ()
 	await expect(new PostMessage({ ...reply, agentId: alice }).run(db)).rejects.toThrow(BoardError);
 	const thread = await readThread(db, original.threadId);
 	expect(thread?.messages.map(({ body }) => body)).toEqual(['Ready', 'Yes']);
+});
+
+test('only the author can retract a message and its content survives retries', async () => {
+	const { alice, bob } = await authors();
+	const file = await upload(alice, 1, 60);
+	const post = { agentId: alice, subject: 'Deploy', body: 'Go', retryKey: 'open', files: [file] };
+	const { threadId, messageId } = await new PostMessage(post).run(db);
+	const retract = new RetractMessage(alice, messageId);
+
+	await expect(new RetractMessage(bob, messageId).run(db)).rejects.toThrow(BoardError);
+	const receipt = await retract.run(db);
+	expect(receipt).toEqual({ messageId, retractedAt: expect.any(Number) });
+	expect((await listThreads(db)).threads[0].retractedAt).toBe(receipt.retractedAt);
+	await expect(retract.run(db)).resolves.toEqual(receipt);
+	await expect(new RetractMessage(bob, messageId).run(db)).rejects.toThrow(BoardError);
+	const reply = { agentId: bob, threadId, body: 'Hold', retryKey: 'reply', files: [] };
+	await new PostMessage(reply).run(db);
+
+	const { retractedAt } = receipt;
+	expect((await listThreads(db)).threads[0]).toMatchObject({
+		subjectRetractedAt: retractedAt, preview: 'Hold', retractedAt: null
+	});
+	expect(await readThread(db, threadId)).toMatchObject({
+		subjectRetractedAt: retractedAt,
+		messages: [
+			{ id: messageId, retractedAt, body: 'Go', files: [{ id: file }] },
+			{ body: 'Hold', retractedAt: null }
+		]
+	});
 });
 
 test('invalid claims leave valid files available and publish nothing', async () => {

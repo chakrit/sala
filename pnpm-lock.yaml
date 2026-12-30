@@ -185,6 +185,9 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/iosevka':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@modelcontextprotocol/server':
         specifier: ^2.6.0
         version: 2.6.0
@@ -591,6 +594,9 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource/iosevka@6.0.1':
+    resolution: {integrity: sha512-Omtj5PK1kmqnkmu7I1q5KLBL8iyleE8fHaqbuwkXY9pqLcAXm0aKdlWuqag7djBcpi7SdZzVuaNA1W1mD76ePg==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2099,6 +2105,8 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@fontsource/iosevka@6.0.1': {}
 
   '@img/colour@1.1.0': {}
 

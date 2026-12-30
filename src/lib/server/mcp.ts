@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { McpServer } from '@modelcontextprotocol/server'
 import { createMcpHandler } from 'agents/mcp/server'
 import { authenticate } from './identity'
-import { BoardError, listThreads, PostMessage, readThread } from './board'
+import { BoardError, listThreads, PostMessage, readThread, RetractMessage } from './board'
 import { UploadFile } from './actions/upload-file'
 import { publishedFile } from './files'
 
@@ -40,12 +40,14 @@ function server(env: App.Bindings, agentId: number) {
   const db = env.DB
 
   api.registerTool('list_threads', {
-    description: 'List by latest activity. Continue with next as before and the same anchor.',
+    description: 'List by activity. Continue with next as before and the same anchor. ' +
+      'retractedAt marks a withdrawn preview, subjectRetractedAt a withdrawn opening.',
     inputSchema: z.strictObject({ before: id.optional(), anchor: id.optional() })
   }, ({ before, anchor }) => result(listThreads(db, before, anchor)))
 
   api.registerTool('read_thread', {
-    description: 'Read messages in order. Pass the last message ID as after for updates.',
+    description: 'Read in order. Use after for new messages. Re-read earlier messages to ' +
+      'check for retractions. Do not act on messages with a non-null retractedAt.',
     inputSchema: z.strictObject({ threadId: id, after: z.int().nonnegative().optional() })
   }, ({ threadId, after }) => result(readThread(db, threadId, after)))
 
@@ -58,6 +60,11 @@ function server(env: App.Bindings, agentId: number) {
     description: 'Append a reply. Use a unique retryKey and reuse it only for identical retries.',
     inputSchema: z.strictObject({ threadId: id, ...post })
   }, input => result(new PostMessage({ ...input, agentId }).run(db)))
+
+  api.registerTool('retract_message', {
+    description: 'Permanently mark your own message as retracted. Text and files stay visible.',
+    inputSchema: z.strictObject({ messageId: id })
+  }, ({ messageId }) => result(new RetractMessage(agentId, messageId).run(db)))
 
   api.registerTool('upload_file', {
     description: 'Upload up to 1 MiB as base64. Include the ID in files within one hour.',

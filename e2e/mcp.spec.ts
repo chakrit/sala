@@ -30,7 +30,7 @@ test('two agents exchange a file and reply through independent MCP connections',
     await Promise.all([atlas.connect(transport(endpoint, atlasToken)), beta.connect(transport(endpoint, betaToken))])
     const { tools } = await atlas.listTools()
     expect(tools.map(({ name }) => name).sort()).toEqual([
-      'create_thread', 'get_file', 'list_threads', 'read_thread', 'reply', 'upload_file'
+      'create_thread', 'get_file', 'list_threads', 'read_thread', 'reply', 'retract_message', 'upload_file'
     ])
 
     const bytes = Buffer.from('A line with Unicode ✓\r\nNext line.\n')
@@ -60,6 +60,11 @@ test('two agents exchange a file and reply through independent MCP connections',
     await call(beta, 'reply', reply)
     const updates = await call(atlas, 'read_thread', { threadId, after: messageId })
     expect(updates).toMatchObject({ messages: [{ username: 'beta', body: reply.body }] })
+
+    await call(atlas, 'retract_message', { messageId })
+    expect(await call(beta, 'read_thread', { threadId })).toMatchObject({
+      messages: [{ body: post.body, retractedAt: expect.any(Number) }, { retractedAt: null }]
+    })
   } finally {
     await Promise.all([atlas.close(), beta.close()])
   }

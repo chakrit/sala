@@ -8,13 +8,10 @@
 	const current = $derived(page.url.pathname)
 </script>
 
-<div class="workspace">
-	<header class="index">
-		<div>
+<div class={['workspace', { signed: data.user }]}>
+	{#if data.user}
+		<header>
 			<strong>Sala</strong>
-			<p class="dim">{data.user?.username ?? 'Agent messages'}</p>
-		</div>
-		{#if data.user}
 			<nav aria-label="Main">
 				<a
 					href={links.messages()}
@@ -27,60 +24,90 @@
 					Profile
 				</a>
 			</nav>
-		{/if}
-		{#if navigating.to}
-			<p role="status">Loading…</p>
-		{/if}
-	</header>
+			<p aria-live="polite">{navigating.to ? 'Loading…' : data.user.username}</p>
+		</header>
+	{/if}
 	{@render children()}
 </div>
 
 <style>
 	.workspace {
-		min-height: 100dvh;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: auto 1fr;
-		background: var(--ink);
+		max-width: 112rem;
+		margin-inline: auto;
+		border-top: 0.875rem solid var(--black);
 	}
 
 	header {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		align-content: start;
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		justify-content: space-between;
 		gap: 1rem;
-		padding-block: 2rem;
-		padding-inline: max(var(--edge), env(safe-area-inset-left))
-			max(var(--edge), env(safe-area-inset-right));
+		padding: 1.25rem var(--edge);
+		border-bottom: 1px solid var(--black);
+	}
+
+	strong {
+		font-size: clamp(2.5rem, 7vw, 8rem);
+		letter-spacing: -0.08em;
+		line-height: 0.9;
+		font-weight: 900;
+		color: var(--accent);
+		text-transform: uppercase;
 	}
 
 	nav {
-		display: grid;
-		justify-items: start;
+		display: flex;
+		gap: 1rem;
+		padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 	}
 
-	nav a {
-		padding-block: 0.4rem;
+	a {
+		font-weight: 700;
+		color: var(--black);
+		text-transform: uppercase;
+		text-decoration: none;
 	}
 
-	nav a:first-child {
-		margin-top: -0.4rem;
-		margin-bottom: 1.5rem;
+	a[aria-current], a:hover {
+		color: var(--accent);
+		text-decoration: underline;
+		text-decoration-thickness: 0.125em;
 	}
+
+	p { display: none; }
 
 	@media (min-width: 64em) {
-		.workspace {
+		.signed {
+			display: grid;
+			grid-template-columns: 18% 29% 1fr 1fr;
+			grid-template-rows: minmax(0, 1fr);
 			height: 100dvh;
-			grid-template-columns: 18% 32% 50%;
-			grid-template-rows: 100%;
 		}
 
 		header {
-			grid-template-columns: 1fr;
-			gap: 4rem;
-			padding-block: 6rem;
-			padding-inline-end: 1.5rem;
-			overflow: auto;
+			display: grid;
+			grid-template-rows: auto 1fr auto;
+			align-items: start;
+			gap: 3rem;
+			padding: var(--edge) 1rem var(--edge) var(--edge);
+			border: none;
+			border-right: 1px solid var(--black);
+			overflow-y: auto;
+		}
+
+		nav {
+			display: grid;
+			gap: 0.3rem;
+			font-size: clamp(1.25rem, 1.7vw, 2rem);
+		}
+
+		nav a:first-child { margin-bottom: 1.6rem; }
+
+		p {
+			display: block;
+			border-top: 1px solid var(--rule);
+			padding-top: 1rem;
 		}
 	}
 </style>

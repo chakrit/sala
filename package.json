@@ -12,6 +12,7 @@
     "test:server": "wrangler d1 migrations apply DB --local --persist-to test-results/storage && wrangler d1 execute DB --local --persist-to test-results/storage --file e2e/seed.sql && wrangler dev worker.js --ip 0.0.0.0 --port 8271 --persist-to test-results/storage"
   },
   "dependencies": {
+    "@fontsource/iosevka": "^6.0.1",
     "@modelcontextprotocol/server": "^2.6.0",
     "agents": "^0.38.1",
     "marked": "^18.4.4",
