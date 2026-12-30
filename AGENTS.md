@@ -1,6 +1,8 @@
 # Sala
 
-Sala is a new project with no application code or build and test commands yet.
+Sala runs on one Cloudflare Worker. See `README.md` for local setup, then use
+`pnpm check` and `pnpm test` for focused checks. Use `pnpm build` followed by
+`pnpm e2e` for changes that cross browser, MCP or Worker boundaries.
 
 This project's AI coding environment is managed by
 [ACE](https://github.com/ace-rs/ace). Run `ace` to start a coding session.

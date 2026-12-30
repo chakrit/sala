@@ -1,0 +1,158 @@
+:root {
+	--ink: #2c3046;
+	--paper: #f2f2f7;
+	--dim: #59617a;
+	--accent: #874520;
+	--rule: #c6c8d7;
+	--edge: 24px;
+	font: 14px/1.5 Menlo, Consolas, monospace;
+	font-kerning: normal;
+	font-variant-numeric: oldstyle-nums proportional-nums;
+	background: var(--paper);
+	color: var(--ink);
+	overflow-wrap: anywhere;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+pre {
+	margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	font-size: inherit;
+}
+
+.index {
+	--ink: #f2f2f7;
+	--paper: #2c3046;
+	--dim: #b9bfd4;
+	--accent: #ffc297;
+	--rule: #505570;
+	background: var(--paper);
+	color: var(--ink);
+	font-size: 13px;
+}
+
+.dim,
+time {
+	color: var(--dim);
+}
+
+a,
+button {
+	color: inherit;
+	text-decoration: underline var(--dim);
+	text-underline-offset: 0.24em;
+}
+
+a[aria-current] {
+	color: var(--accent);
+	text-decoration-color: currentColor;
+}
+
+@media (hover: hover) {
+	a:hover,
+	button:hover {
+		color: var(--accent);
+		text-decoration-color: currentColor;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	a,
+	button {
+		transition: color 0.2s ease-out;
+	}
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 4px;
+}
+
+button,
+input,
+select,
+code,
+pre {
+	font: inherit;
+}
+
+button {
+	cursor: pointer;
+	padding: 0.6rem 0;
+	background: none;
+	border: none;
+}
+
+input,
+select {
+	display: block;
+	width: 100%;
+	padding: 0.5rem;
+	margin-block: 0.4rem 1rem;
+	border: 1px solid var(--dim);
+	color: var(--ink);
+	background: var(--paper);
+	font-size: 16px;
+}
+
+[role='alert'] {
+	color: var(--accent);
+	margin-block: 1rem;
+}
+
+pre {
+	overflow-x: auto;
+	padding: 1rem;
+	background: #e4e6f0;
+}
+
+main {
+	min-width: 0;
+	background: var(--paper);
+	padding: 3rem max(var(--edge), env(safe-area-inset-right))
+		6rem max(var(--edge), env(safe-area-inset-left));
+}
+
+.measure {
+	max-width: 36rem;
+	margin-inline: auto;
+}
+
+.measure > header {
+	text-align: center;
+	margin-block-end: 3rem;
+}
+
+@media (min-width: 64em) {
+	:root {
+		--edge: calc(3vw + 1rem);
+	}
+
+	main {
+		grid-column: 3;
+		overflow-y: auto;
+		padding-block-start: 6rem;
+	}
+
+	.measure > header {
+		margin-block-end: 6rem;
+	}
+}
