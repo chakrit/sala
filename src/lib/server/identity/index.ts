@@ -26,6 +26,12 @@ export async function authenticate(db: D1Database, secret: string): Promise<User
   `).bind(hash).first<User>()
 }
 
+export async function authenticateAgent(db: D1Database, request: Request) {
+  const bearer = /^Bearer (sala_[a-f0-9]{64})$/i.exec(request.headers.get('Authorization') ?? '')
+  const user = bearer ? await authenticate(db, bearer[1]) : null
+  return user?.type === 'agent' ? user : null
+}
+
 export function requireHuman(user: User | null) {
   if (user?.type !== 'human') error(403, 'Human account required')
 

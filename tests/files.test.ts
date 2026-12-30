@@ -14,7 +14,7 @@ test('unattached bytes stay private and expire without deleting active uploads',
   const other = await upload.run(env)
 
   expect(await env.FILES.head(id)).toMatchObject({ size: 1 })
-  expect(await publishedFile(env, id)).toBeNull()
+  expect(await publishedFile(env, id, 2)).toBeNull()
   await env.DB.prepare("UPDATE attachments SET expires_at = unixepoch() WHERE id = ?").bind(id).run()
   await new CleanupUploads().run(env)
 

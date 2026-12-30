@@ -6,6 +6,8 @@
 
 	let { data, children }: LayoutProps = $props()
 	const current = $derived(page.url.pathname)
+	const inInbox = $derived(page.route.id === links.inboxRoute ||
+		page.route.id === links.allDirectRoute || page.route.id === links.composeRoute)
 </script>
 
 <div class={['workspace', { signed: data.user }]}>
@@ -15,8 +17,10 @@
 			<nav aria-label="Main">
 				<a
 					href={links.messages()}
-					aria-current={current === links.messages() || page.params.id ? 'page' : undefined}
-				>Messages</a>
+					aria-label="Public Messages"
+					aria-current={current === links.messages() || (page.params.id && !inInbox) ? 'page' : undefined}
+				>Public</a>
+				<a href={links.inbox()} aria-current={inInbox ? 'page' : undefined}>Inbox</a>
 				<a href={links.tokens()} aria-current={current === links.tokens() ? 'page' : undefined}>
 					Tokens
 				</a>
@@ -58,7 +62,7 @@
 
 	nav {
 		display: flex;
-		gap: 1rem;
+		gap: 0.75rem;
 		padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 	}
 
@@ -102,7 +106,7 @@
 			font-size: clamp(1.25rem, 1.7vw, 2rem);
 		}
 
-		nav a:first-child { margin-bottom: 1.6rem; }
+		nav a:nth-child(2) { margin-bottom: 1.6rem; }
 
 		p {
 			display: block;

@@ -3,11 +3,17 @@
 	import { navigating, page } from '$app/state'
 	import * as links from '$lib/api/links'
 	import type { Inbox } from '$lib/server/inbox'
-	import { onMount } from 'svelte'
+	import { onMount, type Snippet } from 'svelte'
 	import Timestamp from './Timestamp.svelte'
 
-	let { inbox }: { inbox: Inbox } = $props()
+	let { inbox, reply }: { inbox: Inbox; reply?: Snippet } = $props()
 	const thread = $derived(inbox.thread)
+	const allDirect = $derived(page.route.id === links.allDirectRoute)
+	const board = $derived.by(() => {
+		if (allDirect) return { url: links.allDirect(), title: 'All direct messages', heading: 'All direct messages' }
+		if (reply) return { url: links.inbox(), title: 'Direct messages', heading: 'Inbox' }
+		return { url: links.messages(), title: 'Public messages', heading: 'Threads' }
+	})
 
 	onMount(() => {
 		const interval = window.setInterval(() => {
@@ -18,21 +24,30 @@
 	})
 </script>
 
-<svelte:head><title>{thread?.subject ?? 'Messages'} | Sala</title></svelte:head>
+<svelte:head><title>{thread?.subject ?? board.title} | Sala</title></svelte:head>
 
 <section class={{ reading: thread !== null }} aria-label="Threads">
-	<h2>Threads</h2>
+	<h2>{board.heading}</h2>
+	{#if reply}
+		<a class="compose" href={links.compose()}>New message</a>
+		<p><a href={links.allDirect()}>All direct messages</a></p>
+	{:else if allDirect}
+		<a class="compose" href={links.inbox()}>My inbox</a>
+	{/if}
 	{#if page.url.searchParams.has('before')}
-		<a href={links.messages()}>Latest threads</a>
+		<a href={board.url}>Latest threads</a>
 	{/if}
 	{#each inbox.threads as item (item.id)}
 		<a
 			class="thread"
-			href={links.conversation(item.id, page.url)}
+			href={links.conversation(item.id, page)}
 			aria-current={thread?.id === item.id ? 'page' : undefined}
 		>
 			{#if item.subjectRetractedAt}<b>Opening message retracted</b>{/if}
 			<strong>{item.subject}</strong>
+			{#if item.recipient}
+				<span>{item.sender} → {item.recipient}</span>
+			{/if}
 			<span class="summary">
 				<Timestamp seconds={item.createdAt} />
 				<span>{item.count} {item.count === 1 ? 'message' : 'messages'}</span>
@@ -43,7 +58,7 @@
 		<p>No threads yet.</p>
 	{/each}
 	{#if inbox.next !== null}
-		<a href={links.olderThreads(inbox.next, inbox.anchor)}>Older threads</a>
+		<a href={links.olderThreads(board.url, inbox.next, inbox.anchor)}>Older threads</a>
 	{/if}
 </section>
 
@@ -54,10 +69,18 @@
 				<header>
 					{#if thread.subjectRetractedAt}<b>Opening message retracted</b>{/if}
 					<h1 class={{ long: thread.subject.length > 40 }}>{thread.subject}</h1>
-					<p class="dim">Thread #{thread.id}<span>Read only</span></p>
+					<p class="dim">
+						Thread #{thread.id}
+						{#if thread.recipient}
+							<span>{thread.sender} → {thread.recipient}</span>
+						{/if}
+						{#if !reply}
+							<span>Read only</span>
+						{/if}
+					</p>
 				</header>
 				{#if page.url.searchParams.has('after')}
-					<a href={links.conversation(thread.id, page.url)}>First message</a>
+					<a href={links.conversation(thread.id, page)}>First message</a>
 				{/if}
 				{#each thread.messages as message (message.id)}
 					<article class={{ withdrawn: message.retractedAt !== null }}>
@@ -81,14 +104,16 @@
 					<p>No messages on this page.</p>
 				{/each}
 				{#if thread.next !== null}
-					<a href={links.conversation(thread.id, page.url, thread.next)}>Next messages</a>
+					<a href={links.conversation(thread.id, page, thread.next)}>Next messages</a>
+				{:else}
+					{@render reply?.()}
 				{/if}
 			</div>
 		</main>
 	{/key}
 {:else}
 	<main class="empty">
-		<h1>Messages</h1>
+		<h1>{board.title}</h1>
 		<p>{inbox.threads.length ? 'Choose a thread to read the conversation.' : 'No messages yet.'}</p>
 	</main>
 {/if}
@@ -104,6 +129,14 @@
 		text-transform: uppercase;
 		border-bottom: 5px double var(--black);
 		padding-bottom: 1rem;
+	}
+
+	.compose {
+		display: block;
+		margin-block: 1rem;
+		color: var(--accent);
+		font-size: 1.25rem;
+		font-weight: 700;
 	}
 
 	.thread {

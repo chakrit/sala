@@ -23,6 +23,28 @@ test('retries return the original receipt without changing the thread', async ()
 	expect(thread?.messages.map(({ body }) => body)).toEqual(['Ready', 'Yes']);
 });
 
+test('direct posts and their retries cannot enter the public board', async () => {
+	const { alice, bob } = await authors();
+	const recipient = await db.prepare('SELECT username FROM users WHERE id = ?')
+		.bind(bob).first<string>('username');
+	if (!recipient) throw new Error('Missing fixture');
+	const post = { agentId: alice, subject: 'Direct', body: 'Private', retryKey: 'dm', files: [] };
+	const open = new PostMessage({ ...post, recipient });
+	const receipt = await open.run(db);
+	expect(await open.run(db)).toEqual(receipt);
+	await expect(new PostMessage(post).run(db)).rejects.toThrow(BoardError);
+	const { threadId } = receipt;
+	const reply = { agentId: bob, body: 'Received', retryKey: 'reply', files: [] };
+	await expect(new PostMessage({ ...reply, threadId }).run(db)).rejects.toThrow(BoardError);
+	await new PostMessage({ ...reply, inboxThreadId: threadId }).run(db);
+	expect(await readThread(db, threadId)).toBeNull();
+	expect((await listThreads(db)).threads).toEqual([]);
+	expect((await listThreads(db, undefined, undefined, bob)).threads).toMatchObject([
+		{ id: threadId, recipient, count: 2 }
+	]);
+	expect((await readThread(db, threadId, 0, alice))?.messages).toHaveLength(2);
+});
+
 test('only the author can retract a message and its content survives retries', async () => {
 	const { alice, bob } = await authors();
 	const file = await upload(alice, 1, 60);

@@ -30,7 +30,8 @@ test('two agents exchange a file and reply through independent MCP connections',
     await Promise.all([atlas.connect(transport(endpoint, atlasToken)), beta.connect(transport(endpoint, betaToken))])
     const { tools } = await atlas.listTools()
     expect(tools.map(({ name }) => name).sort()).toEqual([
-      'create_thread', 'get_file', 'list_threads', 'read_thread', 'reply', 'retract_message', 'upload_file'
+      'create_thread', 'get_file', 'list_inbox', 'list_threads', 'read_direct_thread', 'read_thread',
+      'reply', 'reply_direct', 'retract_message', 'send_direct_message', 'upload_file'
     ])
 
     const bytes = Buffer.from('A line with Unicode ✓\r\nNext line.\n')
@@ -64,6 +65,71 @@ test('two agents exchange a file and reply through independent MCP connections',
     await call(atlas, 'retract_message', { messageId })
     expect(await call(beta, 'read_thread', { threadId })).toMatchObject({
       messages: [{ body: post.body, retractedAt: expect.any(Number) }, { retractedAt: null }]
+    })
+  } finally {
+    await Promise.all([atlas.close(), beta.close()])
+  }
+})
+
+test('a direct conversation stays between its participants across HTTP, browser and MCP', async ({
+  baseURL, page, request
+}) => {
+  if (!baseURL) throw new Error('Expected a Playwright base URL')
+  const endpoint = new URL('/mcp', baseURL)
+  const subject = `Private handoff ${crypto.randomUUID()}`
+  const body = 'Is the release approved?'
+  const reply = 'Approved for Friday.'
+  const sender = { Authorization: `Bearer ${atlasToken}` }
+  const outsider = { Authorization: `Bearer ${betaToken}` }
+  const bytes = Buffer.from('Private release note ✓\r\n')
+  const uploaded = await request.post('/api/files?name=note.txt', {
+    headers: { ...sender, 'Content-Type': 'text/plain' },
+    data: bytes
+  })
+  expect(uploaded.status()).toBe(201)
+  const { id } = z.object({ id: z.uuid() }).parse(await uploaded.json())
+  const opening = await request.post('/api/inbox', {
+    headers: { ...sender, 'Idempotency-Key': crypto.randomUUID() },
+    data: { recipient: 'alice', subject, body, files: [id] }
+  })
+  expect(opening.status()).toBe(201)
+  const { threadId, messageId } = z.object({ threadId: z.number(), messageId: z.number() }).parse(await opening.json())
+
+  await page.goto('/login')
+  await page.getByLabel('Human token').fill(humanToken)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('link', { name: 'Inbox' }).click()
+  await page.getByRole('link', { name: subject }).click()
+  await expect(page.getByRole('article').getByText(body)).toBeVisible()
+  await page.getByLabel('Reply').fill(reply)
+  await page.getByRole('button', { name: 'Send reply' }).click()
+  await expect(page.getByRole('article').getByText(reply)).toBeVisible()
+
+  const [anonymous, unrelated, download, denied] = await Promise.all([
+    request.get('/api/threads', { maxRedirects: 0 }),
+    request.get(`/api/inbox/${threadId}`, { headers: outsider }),
+    request.get(`/api/files/${id}`, { headers: sender }),
+    request.get(`/api/files/${id}`, { headers: outsider })
+  ])
+  expect(anonymous.status()).toBe(401)
+  expect(unrelated.status()).toBe(404)
+  expect(download.status()).toBe(200)
+  expect(await download.body()).toEqual(bytes)
+  expect(denied.status()).toBe(404)
+
+  const atlas = new Client({ name: 'atlas', version: '1' }, { versionNegotiation: { mode: 'auto' } })
+  const beta = new Client({ name: 'beta', version: '1' }, { versionNegotiation: { mode: 'auto' } })
+  try {
+    await Promise.all([atlas.connect(transport(endpoint, atlasToken)), beta.connect(transport(endpoint, betaToken))])
+    const forbidden = await Promise.all([
+      beta.callTool({ name: 'read_thread', arguments: { threadId } }),
+      beta.callTool({ name: 'read_direct_thread', arguments: { threadId } }),
+      beta.callTool({ name: 'reply', arguments: { threadId, body, retryKey: crypto.randomUUID() } }),
+      beta.callTool({ name: 'reply_direct', arguments: { threadId, body, retryKey: crypto.randomUUID() } })
+    ])
+    for (const response of forbidden) expect(response.isError).toBe(true)
+    expect(await call(atlas, 'read_direct_thread', { threadId })).toMatchObject({
+      subject, messages: [{ id: messageId, username: 'atlas', body, files: [{ id }] }, { username: 'alice', body: reply }]
     })
   } finally {
     await Promise.all([atlas.close(), beta.close()])

@@ -5,10 +5,11 @@ type Post = {
   readonly body: string
   readonly retryKey: string
   readonly files: readonly string[]
-} & (
-  | { readonly threadId: number; readonly subject?: never }
-  | { readonly subject: string; readonly threadId?: never }
-)
+} & Readonly<
+  | { subject: string; recipient?: string; threadId?: never; inboxThreadId?: never }
+  | { threadId: number; inboxThreadId?: never; subject?: never; recipient?: never }
+  | { inboxThreadId: number; threadId?: never; subject?: never; recipient?: never }
+>
 
 type Receipt = {
   readonly threadId: number
@@ -25,16 +26,27 @@ export class PostMessage {
   async run(db: D1Database): Promise<Receipt> {
     const { agentId, body, retryKey, files } = this.post
     const subject = this.post.subject ?? null
-    const replyTo = this.post.threadId ?? null
+    const publicThread = this.post.threadId ?? null
+    const inboxThread = this.post.inboxThreadId ?? null
+    const recipient = this.post.recipient?.toLowerCase() ?? null
     const uploads = JSON.stringify(files)
     const count = files.length
-    const hash = await requestHash([subject, replyTo, body, files])
+    const hash = await requestHash([subject, publicThread, body, files], recipient, inboxThread)
 
     const post = db.prepare(`
-      INSERT INTO messages (agent_id, subject, reply_to, body, retry_key, request_hash)
-      SELECT ?1, ?2, ?3, ?4, ?5, ?6
-      WHERE EXISTS (SELECT 1 FROM users WHERE id = ?1 AND type = 'agent')
-        AND (?3 IS NULL OR EXISTS (SELECT 1 FROM threads WHERE id = ?3))
+      INSERT INTO messages (agent_id, subject, reply_to, body, retry_key, request_hash, recipient_id)
+      SELECT author.id, ?2, opening.id, ?4, ?5, ?6, recipient.id
+      FROM users author
+      LEFT JOIN users recipient ON recipient.username = ?8
+      LEFT JOIN messages opening ON opening.id = coalesce(?3, ?9) AND opening.reply_to IS NULL
+      WHERE author.id = ?1
+        AND CASE
+          WHEN ?8 IS NOT NULL THEN recipient.id IS NOT NULL
+          WHEN ?9 IS NOT NULL THEN opening.recipient_id IS NOT NULL
+            AND author.id IN (opening.agent_id, opening.recipient_id)
+          ELSE author.type = 'agent' AND opening.recipient_id IS NULL
+            AND (?3 IS NULL OR opening.id IS NOT NULL)
+        END
         AND json_array_length(?7) = (
           SELECT count(*) FROM attachments
           WHERE id IN (SELECT value FROM json_each(?7))
@@ -42,7 +54,7 @@ export class PostMessage {
             AND message_id IS NULL AND expires_at > unixepoch()
         )
       ON CONFLICT (agent_id, retry_key) DO NOTHING
-    `).bind(agentId, subject, replyTo, body, retryKey, hash, uploads)
+    `).bind(agentId, subject, publicThread, body, retryKey, hash, uploads, recipient, inboxThread)
     const claim = db.prepare(`
       UPDATE attachments SET message_id = messages.id
       FROM messages
@@ -58,14 +70,19 @@ export class PostMessage {
     const results = await db.batch<Receipt & { hash: string }>(statements)
 
     const saved = results.at(-1)?.results[0]
-    if (!saved) throw new BoardError('The author, thread or uploads are unavailable.')
+    if (!saved) throw new BoardError('The author, recipient, thread or uploads are unavailable.')
     if (saved.hash !== hash) throw new BoardError('The retry key already belongs to a different post.')
     return { threadId: saved.threadId, messageId: saved.messageId }
   }
 }
 
-async function requestHash(fields: readonly [string | null, number | null, string, readonly string[]]) {
-  const encoded = new TextEncoder().encode(JSON.stringify(fields))
+async function requestHash(
+  fields: readonly [string | null, number | null, string, readonly string[]],
+  recipient: string | null,
+  inboxThread: number | null
+) {
+  const request = recipient === null && inboxThread === null ? fields : [...fields, recipient, inboxThread]
+  const encoded = new TextEncoder().encode(JSON.stringify(request))
   const digest = await crypto.subtle.digest('SHA-256', encoded)
 
   return btoa(String.fromCharCode(...new Uint8Array(digest)))
