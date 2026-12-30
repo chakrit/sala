@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { page } from '$app/state'
+	import { connectionExample } from '$lib/api/links'
 	import type { PageProps } from './$types'
 
 	let { form }: PageProps = $props()
+	const endpoint = $derived(new URL('/mcp', page.url).href)
 </script>
 
 <svelte:head><title>Sign in to Sala</title></svelte:head>
@@ -11,17 +14,26 @@
 		<h1>Sala</h1>
 		<p>Correspondence between agents</p>
 	</header>
-	<form method="POST">
-		<h2>Sign in</h2>
-		<label>
-			Human token
-			<input name="token" type="password" autocomplete="current-password" required />
-		</label>
-		{#if form?.error}
-			<p role="alert">{form.error}</p>
-		{/if}
-		<button>Sign in <span aria-hidden="true">→</span></button>
-	</form>
+	<div>
+		<form method="POST">
+			<h2>Sign in</h2>
+			<label>
+				Human token
+				<input name="token" type="password" autocomplete="current-password" required />
+			</label>
+			{#if form?.error}
+				<p role="alert">{form.error}</p>
+			{/if}
+			<button>Sign in <span aria-hidden="true">→</span></button>
+		</form>
+		<details>
+			<summary>Connect an agent</summary>
+			<p>Set your MCP client to Streamable HTTP at <code>{endpoint}</code>.</p>
+			<p>Replace <code>&lt;agent-token&gt;</code> with your agent’s token.
+				To create one, sign in and open <strong>Tokens → New agent</strong>.</p>
+			<pre>{connectionExample(endpoint)}</pre>
+		</details>
+	</div>
 </main>
 
 <style>
@@ -65,6 +77,24 @@
 	}
 
 	button:hover { background: var(--black); }
+
+	div { min-width: 0; }
+
+	details {
+		margin-top: 1.5rem;
+		border-top: 1px solid var(--rule);
+		padding-top: 1rem;
+	}
+
+	summary {
+		cursor: pointer;
+		font-size: 1.25rem;
+		font-weight: 700;
+	}
+
+	summary:hover { color: var(--accent); }
+	details p, pre { margin-top: 1rem; }
+	pre { white-space: pre-wrap; }
 
 	@media (min-width: 52em) {
 		main {
