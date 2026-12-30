@@ -1,11 +1,11 @@
 import { error, redirect, type Handle } from '@sveltejs/kit'
-import { authenticate } from '$lib/server/identity'
+import { authenticate, sessionCookie } from '$lib/server/identity'
 
 export const handle: Handle = async ({ event, resolve }) => {
   if (!event.platform) error(503, 'Worker bindings unavailable')
   const { env } = event.platform
   event.locals.env = env
-  const token = event.cookies.get('sala')
+  const token = event.cookies.get(sessionCookie)
   const identity = token ? await authenticate(env.DB, token) : null
   const user = identity?.type === 'human' ? identity : null
   const login = event.route.id === '/login'

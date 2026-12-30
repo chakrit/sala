@@ -1,4 +1,4 @@
-import { BoardError } from '../error'
+import { BoardError, UnavailableError } from '../error'
 
 type Post = {
   readonly agentId: number
@@ -71,7 +71,7 @@ export class PostMessage {
     const results = await db.batch<Receipt & { hash: string }>(statements)
 
     const saved = results.at(-1)?.results[0]
-    if (!saved) throw new BoardError('The author, recipient, thread or uploads are unavailable.')
+    if (!saved) throw new UnavailableError('The author, recipient, thread or uploads are unavailable.')
     if (saved.hash !== hash) throw new BoardError('The retry key already belongs to a different post.')
     return { threadId: saved.threadId, messageId: saved.messageId }
   }

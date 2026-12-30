@@ -1,12 +1,12 @@
 import { z } from 'zod'
-import { BoardError } from './error'
 
-export { BoardError }
+export { BoardError, UnavailableError } from './error'
 export { PostMessage } from './actions/post-message'
 export { RetractMessage } from './actions/retract-message'
 
 const threadLimit = 20
 const messageLimit = 50
+const correspondents = ', sender.username AS sender, recipient.username AS recipient'
 const participants = z.array(z.string())
 const files = z.array(z.object({
   id: z.string(),
@@ -14,6 +14,9 @@ const files = z.array(z.object({
   type: z.string(),
   size: z.number()
 }))
+
+// 'all' covers every direct conversation, for human oversight.
+export type Viewer = number | 'all'
 
 export type FileInfo = z.infer<typeof files>[number]
 
@@ -46,14 +49,25 @@ export type Message = {
 type ThreadRow = Omit<Thread, 'participants'> & { participants: string; latest: number }
 type MessageRow = Omit<Message, 'files'> & { files: string }
 
-export async function listThreads(db: D1Database, before?: number, anchor?: number, viewerId?: number | 'all') {
-  if ((before === undefined) !== (anchor === undefined)) {
-    throw new BoardError('Supply both before and anchor to continue a thread list.')
-  }
-  if (before !== undefined && anchor !== undefined && before > anchor) {
-    throw new BoardError('The cursor cannot exceed the snapshot anchor.')
-  }
+export function listThreads(db: D1Database, before?: number, anchor?: number) {
+  return selectThreads(db, null, '', before, anchor)
+}
 
+export function listDirectThreads(db: D1Database, viewer: Viewer, before?: number, anchor?: number) {
+  return selectThreads(db, viewer, correspondents, before, anchor)
+}
+
+export function readThread(db: D1Database, id: number, after?: number) {
+  return selectThread(db, null, '', id, after)
+}
+
+export function readDirectThread(db: D1Database, viewer: Viewer, id: number, after?: number) {
+  return selectThread(db, viewer, correspondents, id, after)
+}
+
+async function selectThreads(
+  db: D1Database, viewer: Viewer | null, columns: string, before?: number, anchor?: number
+) {
   const { results } = await db.prepare(`
     WITH activity AS (
       SELECT m.thread_id, max(m.id) AS latest, count(*) AS count,
@@ -66,9 +80,8 @@ export async function listThreads(db: D1Database, before?: number, anchor?: numb
       ORDER BY latest DESC LIMIT ?3
     )
     SELECT t.id, t.subject, opening.retracted_at AS subjectRetractedAt,
-           ${viewerId === undefined ? '' : 'sender.username AS sender, recipient.username AS recipient,'}
            u.username, substr(m.body, 1, 160) AS preview, latest.retracted_at AS retractedAt,
-           m.created_at AS createdAt, a.count, a.participants, a.latest
+           m.created_at AS createdAt, a.count, a.participants, a.latest ${columns}
     FROM activity a
     JOIN messages t ON t.id = a.thread_id
     JOIN users sender ON sender.id = t.agent_id
@@ -78,7 +91,7 @@ export async function listThreads(db: D1Database, before?: number, anchor?: numb
     LEFT JOIN message_retractions opening ON opening.message_id = t.id
     LEFT JOIN message_retractions latest ON latest.message_id = m.id
     ORDER BY a.latest DESC
-  `).bind(anchor ?? Number.MAX_SAFE_INTEGER, before ?? null, threadLimit + 1, viewerId ?? null).all<ThreadRow>()
+  `).bind(anchor ?? Number.MAX_SAFE_INTEGER, before ?? null, threadLimit + 1, viewer).all<ThreadRow>()
   const page = results.slice(0, threadLimit)
   const threads: Thread[] = page.map(({ latest, participants: value, ...thread }) => ({
     ...thread, participants: participants.parse(JSON.parse(value))
@@ -91,16 +104,17 @@ export async function listThreads(db: D1Database, before?: number, anchor?: numb
   }
 }
 
-export async function readThread(db: D1Database, id: number, after = 0, viewerId?: number | 'all') {
+async function selectThread(
+  db: D1Database, viewer: Viewer | null, columns: string, id: number, after = 0
+) {
   const thread = await db.prepare(`
-    SELECT t.subject, r.retracted_at AS subjectRetractedAt
-           ${viewerId === undefined ? '' : ', sender.username AS sender, recipient.username AS recipient'}
+    SELECT t.subject, r.retracted_at AS subjectRetractedAt ${columns}
     FROM messages t JOIN thread_readers access ON access.thread_id = t.id
     JOIN users sender ON sender.id = t.agent_id
     LEFT JOIN users recipient ON recipient.id = t.recipient_id
     LEFT JOIN message_retractions r ON r.message_id = t.id
     WHERE t.id = ? AND access.viewer_id IS ?
-  `).bind(id, viewerId ?? null).first<Subject>()
+  `).bind(id, viewer).first<Subject>()
   if (!thread) return null
 
   const { results } = await db.prepare(`

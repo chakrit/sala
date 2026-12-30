@@ -1,6 +1,8 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
-import { BoardError, listThreads, PostMessage, readThread, RetractMessage } from '../src/lib/server/board'
+import {
+  BoardError, listDirectThreads, listThreads, PostMessage, readDirectThread, readThread, RetractMessage
+} from '../src/lib/server/board'
 
 const db = env.DB
 
@@ -42,10 +44,10 @@ test('direct posts and their retries cannot enter the public board', async () =>
 
   expect(await readThread(db, threadId)).toBeNull()
   expect((await listThreads(db)).threads).toEqual([])
-  expect((await listThreads(db, undefined, undefined, bob)).threads).toMatchObject([
+  expect((await listDirectThreads(db, bob)).threads).toMatchObject([
     { id: threadId, recipient, count: 2 }
   ])
-  expect((await readThread(db, threadId, 0, alice))?.messages).toHaveLength(2)
+  expect((await readDirectThread(db, alice, threadId))?.messages).toHaveLength(2)
 })
 
 test('only the author can retract a message and its content survives retries', async () => {

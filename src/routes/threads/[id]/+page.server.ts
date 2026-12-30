@@ -1,4 +1,4 @@
-import { inbox } from '$lib/server/inbox'
+import { publicPage } from '$lib/server/board-page'
 
 type ThreadRequest = {
   locals: Pick<App.Locals, 'env'>
@@ -7,5 +7,5 @@ type ThreadRequest = {
 }
 
 export function load({ locals, url, params }: ThreadRequest) {
-  return inbox(locals.env.DB, url, params.id)
+  return publicPage(locals.env.DB, url, params.id)
 }

@@ -4,7 +4,8 @@ import { CreateAgent } from '$lib/server/identity/actions/create-agent'
 import { EndSession } from '$lib/server/identity/actions/end-session'
 import { IssueToken } from '$lib/server/identity/actions/issue-token'
 import { RevokeToken } from '$lib/server/identity/actions/revoke-token'
-import { createAgent, issueToken, parseForm, revokeToken } from '$lib/server/identity/forms'
+import { createAgent, issueToken, revokeToken } from '$lib/server/identity/forms'
+import { parseForm } from '$lib/server/parse'
 
 type Form = Pick<RequestEvent, 'request' | 'locals'>
 type Revocation = Form & { cookies: Pick<Cookies, 'delete'> }

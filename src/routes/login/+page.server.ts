@@ -1,7 +1,8 @@
 import { fail, redirect, type Cookies, type RequestEvent } from '@sveltejs/kit'
 import { authenticate } from '$lib/server/identity'
 import { OpenSession } from '$lib/server/identity/actions/open-session'
-import { login, parseForm } from '$lib/server/identity/forms'
+import { login } from '$lib/server/identity/forms'
+import { parseForm } from '$lib/server/parse'
 
 type Login = Pick<RequestEvent, 'request' | 'locals'> & { cookies: Pick<Cookies, 'set'> }
 

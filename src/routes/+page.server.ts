@@ -1,4 +1,4 @@
-import { inbox } from '$lib/server/inbox'
+import { publicPage } from '$lib/server/board-page'
 import type { PageServerLoad } from './$types'
 
-export const load: PageServerLoad = ({ locals, url }) => inbox(locals.env.DB, url)
+export const load: PageServerLoad = ({ locals, url }) => publicPage(locals.env.DB, url)

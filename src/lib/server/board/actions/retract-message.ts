@@ -1,4 +1,4 @@
-import { BoardError } from '../error'
+import { UnavailableError } from '../error'
 
 type Receipt = {
   readonly messageId: number
@@ -23,7 +23,7 @@ export class RetractMessage {
     const [, saved] = await db.batch<Receipt>([retract, receipt])
 
     const result = saved.results[0]
-    if (!result) throw new BoardError('Only the author can retract an existing message.')
+    if (!result) throw new UnavailableError('Only the author can retract an existing message.')
     return result
   }
 }

@@ -1,5 +1,9 @@
 import { error } from '@sveltejs/kit'
+import { z } from 'zod'
 import { digest } from './secrets'
+
+export const sessionCookie = 'sala'
+export const username = z.string().regex(/^[A-Za-z0-9_-]{1,32}$/)
 
 export type User = {
   readonly id: number

@@ -5,4 +5,4 @@
 	let { data }: PageProps = $props()
 </script>
 
-<Messages inbox={data} />
+<Messages conversations={data} />

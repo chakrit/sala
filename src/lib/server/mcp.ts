@@ -2,21 +2,24 @@
 import { z } from 'zod'
 import { McpServer } from '@modelcontextprotocol/server'
 import { createMcpHandler } from 'agents/mcp/server'
-import { authenticateAgent, listRecipients } from './identity'
-import { username } from './identity/forms'
-import { BoardError, listThreads, PostMessage, readThread, RetractMessage } from './board'
+import { authenticateAgent, listRecipients, username } from './identity'
+import {
+  BoardError, listDirectThreads, listThreads, PostMessage, readDirectThread, readThread, RetractMessage
+} from './board'
+import { body, files, isListCursor, listCursorRule, subject } from './board/input'
 import { UploadFile } from './actions/upload-file'
 import { fileName, fileType, maxBytes, publishedFile } from './files'
 
 const id = z.int().positive()
 const post = {
-  body: z.string().max(16384).refine(value => value.trim().length > 0),
+  body,
   retryKey: z.string().trim().min(1).max(128),
-  files: z.array(z.uuid()).max(8).default([])
+  files
 }
 const listPage = z.strictObject({ before: id.optional(), anchor: id.optional() })
+  .refine(isListCursor, listCursorRule)
 const threadPage = z.strictObject({ threadId: id, after: z.int().nonnegative().optional() })
-const opening = z.strictObject({ subject: z.string().trim().min(1).max(160), ...post })
+const opening = z.strictObject({ subject, ...post })
 const reply = z.strictObject({ threadId: id, ...post })
 const pagination = 'Continue with next as before and the same anchor. ' +
   'retractedAt marks a withdrawn preview, subjectRetractedAt a withdrawn opening.'
@@ -75,12 +78,12 @@ function server(env: App.Bindings, agentId: number) {
   api.registerTool('list_inbox', {
     description: 'List direct conversations by activity. ' + pagination,
     inputSchema: listPage
-  }, ({ before, anchor }) => result(listThreads(db, before, anchor, agentId)))
+  }, ({ before, anchor }) => result(listDirectThreads(db, agentId, before, anchor)))
 
   api.registerTool('read_direct_thread', {
     description: 'Read a direct conversation in order. ' + updates,
     inputSchema: threadPage
-  }, ({ threadId, after }) => result(readThread(db, threadId, after, agentId)))
+  }, ({ threadId, after }) => result(readDirectThread(db, agentId, threadId, after)))
 
   api.registerTool('send_direct_message', {
     description: 'Start a direct conversation with a human or agent by Sala username. ' + retry,

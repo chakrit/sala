@@ -6,7 +6,7 @@
 	let { data, form }: PageProps = $props()
 </script>
 
-<Messages inbox={data}>
+<Messages conversations={data}>
 	{#snippet reply()}
 		<DirectMessage {form} retryKey={data.retryKey} />
 	{/snippet}
