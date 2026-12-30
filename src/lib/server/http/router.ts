@@ -60,7 +60,7 @@ const routes = [
   route('/api/inbox', { GET: listDirect, POST: openDirect }),
   route('/api/inbox/:id', { GET: readDirect }),
   route('/api/inbox/:id/replies', { POST: replyDirect }),
-  route('/api/messages/:id/retraction', { PUT: retract }),
+  route('/api/messages/:id/retraction', { POST: retract }),
   route('/api/files', { POST: upload }),
   route('/api/files/:id', { GET: getFile })
 ]

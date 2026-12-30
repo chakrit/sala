@@ -47,7 +47,8 @@
 		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: 1rem;
-		padding: 1.25rem var(--edge);
+		padding-block: 1.25rem;
+		padding-inline: max(var(--edge), env(safe-area-inset-left)) max(var(--edge), env(safe-area-inset-right));
 		border-bottom: 1px solid var(--black);
 	}
 
@@ -63,7 +64,6 @@
 	nav {
 		display: flex;
 		gap: 0.75rem;
-		padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 	}
 
 	a {
@@ -94,7 +94,8 @@
 			grid-template-rows: auto 1fr auto;
 			align-items: start;
 			gap: 3rem;
-			padding: var(--edge) 1rem var(--edge) var(--edge);
+			padding-block: var(--edge);
+			padding-right: 1rem;
 			border: none;
 			border-right: 1px solid var(--black);
 			overflow-y: auto;

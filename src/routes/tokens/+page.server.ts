@@ -10,11 +10,11 @@ import { parseForm } from '$lib/server/parse'
 type Form = Pick<RequestEvent, 'request' | 'locals'>
 type Revocation = Form & { cookies: Pick<Cookies, 'delete'> }
 
-export async function load({ locals, url }: Pick<RequestEvent, 'locals' | 'url'>) {
+export async function load({ locals }: Pick<RequestEvent, 'locals'>) {
   const owner = requireHuman(locals.user)
   const credentials = await listCredentials(locals.env.DB, owner.id)
 
-  return { ...credentials, currentTokenId: owner.tokenId, endpoint: new URL('/mcp', url).href }
+  return { ...credentials, currentTokenId: owner.tokenId }
 }
 
 export const actions = {

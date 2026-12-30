@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths'
+	import { docs } from '$lib/api/links'
 	import type { PageProps } from './$types'
 
 	let { form }: PageProps = $props()
@@ -24,7 +24,7 @@
 			{/if}
 			<button>Sign in <span aria-hidden="true">→</span></button>
 		</form>
-		<a href={resolve('/docs')}>HTTP API and MCP docs <span aria-hidden="true">→</span></a>
+		<a href={docs()}>HTTP API and MCP docs <span aria-hidden="true">→</span></a>
 	</div>
 </main>
 

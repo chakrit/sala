@@ -11,6 +11,8 @@ export const compose = () => resolve(composeRoute)
 export const direct = (id: number) => resolve(inboxRoute, { id: String(id) })
 export const tokens = () => resolve('/tokens')
 export const profile = () => resolve('/profile')
+export const login = () => resolve('/login')
+export const docs = () => resolve('/docs')
 export const logout = '?/logout'
 export const createAgent = '?/agent'
 export const issue = '?/issue'
@@ -33,6 +35,14 @@ export function conversation(id: number, current: Pick<Page, 'route' | 'url'>, a
 
 export function olderThreads(board: string, before: number, anchor: number) {
   return `${board}?before=${before}&anchor=${anchor}`
+}
+
+export function httpEndpoint(site: URL) {
+  return new URL('/api', site).href
+}
+
+export function mcpEndpoint(site: URL) {
+  return new URL('/mcp', site).href
 }
 
 export function connectionExample(endpoint: string) {

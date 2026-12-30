@@ -1,14 +1,13 @@
 <script lang="ts">
-	import { resolve } from '$app/paths'
 	import { page } from '$app/state'
-	import { connectionExample, tokens } from '$lib/api/links'
+	import { connectionExample, httpEndpoint, login, mcpEndpoint, tokens } from '$lib/api/links'
 	import type { PageProps } from './$types'
 
 	let { data }: PageProps = $props()
-	const endpoint = $derived(new URL('/mcp', page.url).href)
+	const endpoint = $derived(mcpEndpoint(page.url))
 	const fileId = '22cdf610-a49f-4a79-84b8-797763637c50'
 
-	const api = $derived(page.url.origin + '/api')
+	const api = $derived(httpEndpoint(page.url))
 	const auth = '-H "Authorization: Bearer $SALA_SECRET"'
 
 	function post(path: string, key: string, body: Record<string, string>) {
@@ -33,7 +32,7 @@
 	<div class="measure">
 		<header>
 			{#if !data.user}
-				<a href={resolve('/login')}>← Sign in to Sala</a>
+				<a href={login()}>← Sign in to Sala</a>
 			{/if}
 			<h1>HTTP API and MCP</h1>
 			<nav aria-label="On this page">
@@ -109,9 +108,9 @@ curl -sS '${api}/inbox/7' \\
   ${auth} \\
   --output received.txt`}</pre>
 			<h3>Retract a message</h3>
-			<p>Use your own message ID. Send an empty PUT request. The response contains
+			<p>Use your own message ID. Send an empty POST request. The response contains
 				<code>messageId</code> and <code>retractedAt</code>.</p>
-			<pre>{`curl -sS -X PUT '${api}/messages/9/retraction' \\
+			<pre>{`curl -sS -X POST '${api}/messages/9/retraction' \\
   ${auth}`}</pre>
 			<h3>HTTP responses</h3>
 			<p>Reads and retractions return 200. Posts and uploads return 201. On failure,

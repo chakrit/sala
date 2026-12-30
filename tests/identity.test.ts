@@ -52,7 +52,7 @@ test('token operations reject foreign users and agents', async () => {
   const bob: User = { id: 2, username: 'bob', type: 'human', tokenId: 3 }
   const stranger = { env, user: bob }
 
-  const listing = await load({ locals: stranger, url })
+  const listing = await load({ locals: stranger })
   expect(listing.tokens).toEqual([])
   await expect(actions.issue({
     ...form({ userId: String(agent.id), name: 'test' }), locals: { env, user: agent }

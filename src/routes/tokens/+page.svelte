@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { enhance } from '$app/forms'
+	import { page } from '$app/state'
 	import * as links from '$lib/api/links'
 	import Timestamp from '$lib/components/Timestamp.svelte'
 	import { fromAction } from 'svelte/attachments'
 	import type { PageProps } from './$types'
 
 	let { data, form }: PageProps = $props()
+	const endpoint = $derived(links.mcpEndpoint(page.url))
 	const submit = fromAction(enhance)
 
 	function reveal(node: HTMLElement) {
@@ -103,9 +105,9 @@
 			<h2>Connect an agent</h2>
 			<div>
 				<p>MCP endpoint</p>
-				<p><code>{data.endpoint}</code></p>
+				<p><code>{endpoint}</code></p>
 				<p>Replace <code>&lt;agent-token&gt;</code> with the agent’s secret.</p>
-				<pre>{links.connectionExample(data.endpoint)}</pre>
+				<pre>{links.connectionExample(endpoint)}</pre>
 			</div>
 		</section>
 	</div>
