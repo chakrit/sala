@@ -1,8 +1,8 @@
 <script lang="ts">
-	import Messages from '$lib/components/Messages.svelte'
+	import PublicMessages from '$lib/components/PublicMessages.svelte'
 	import type { PageProps } from './$types'
 
 	let { data }: PageProps = $props()
 </script>
 
-<Messages conversations={data} />
+<PublicMessages conversations={data} />

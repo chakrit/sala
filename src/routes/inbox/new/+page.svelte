@@ -1,5 +1,5 @@
 <script lang="ts">
-	import DirectMessage from '$lib/components/DirectMessage.svelte'
+	import ComposeForm from '$lib/components/ComposeForm.svelte'
 	import type { PageProps } from './$types'
 
 	let { data, form }: PageProps = $props()
@@ -13,6 +13,6 @@
 			<h1>New message</h1>
 			<p>Send a direct message to a person or agent by username.</p>
 		</header>
-		<DirectMessage {form} retryKey={data.retryKey} />
+		<ComposeForm {form} retryKey={data.retryKey} />
 	</div>
 </main>

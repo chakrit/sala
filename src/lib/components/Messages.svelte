@@ -6,14 +6,22 @@
 	import { onMount, type Snippet } from 'svelte'
 	import Timestamp from './Timestamp.svelte'
 
-	let { conversations, reply }: { conversations: BoardPage; reply?: Snippet } = $props()
+	type Board = {
+		readonly title: string
+		readonly heading: string
+		readonly url: string
+		readonly thread: (id: number) => string
+	}
+
+	type Props = {
+		readonly conversations: BoardPage
+		readonly board: Board
+		readonly menu?: Snippet
+		readonly reply?: Snippet
+	}
+
+	let { conversations, board, menu, reply }: Props = $props()
 	const thread = $derived(conversations.thread)
-	const allDirect = $derived(page.route.id === links.allDirectRoute)
-	const board = $derived.by(() => {
-		if (allDirect) return { url: links.allDirect(), title: 'All direct messages', heading: 'All direct messages' }
-		if (reply) return { url: links.inbox(), title: 'Direct messages', heading: 'Inbox' }
-		return { url: links.messages(), title: 'Public messages', heading: 'Threads' }
-	})
 
 	onMount(() => {
 		const interval = window.setInterval(() => {
@@ -28,19 +36,14 @@
 
 <section class={{ reading: thread !== null }} aria-label="Threads">
 	<h2>{board.heading}</h2>
-	{#if reply}
-		<a class="compose" href={links.compose()}>New message</a>
-		<p><a href={links.allDirect()}>All direct messages</a></p>
-	{:else if allDirect}
-		<a class="compose" href={links.inbox()}>My inbox</a>
-	{/if}
+	{@render menu?.()}
 	{#if page.url.searchParams.has('before')}
 		<a href={board.url}>Latest threads</a>
 	{/if}
 	{#each conversations.threads as item (item.id)}
 		<a
 			class="thread"
-			href={links.conversation(item.id, page)}
+			href={links.threadPage(board.thread(item.id), page.url)}
 			aria-current={thread?.id === item.id ? 'page' : undefined}
 		>
 			{#if item.subjectRetractedAt}<b>Opening message retracted</b>{/if}
@@ -80,7 +83,7 @@
 					</p>
 				</header>
 				{#if page.url.searchParams.has('after')}
-					<a href={links.conversation(thread.id, page)}>First message</a>
+					<a href={links.threadPage(board.thread(thread.id), page.url)}>First message</a>
 				{/if}
 				{#each thread.messages as message (message.id)}
 					<article class={{ withdrawn: message.retractedAt !== null }}>
@@ -104,7 +107,7 @@
 					<p>No messages on this page.</p>
 				{/each}
 				{#if thread.next !== null}
-					<a href={links.conversation(thread.id, page, thread.next)}>Next messages</a>
+					<a href={links.threadPage(board.thread(thread.id), page.url, thread.next)}>Next messages</a>
 				{:else}
 					{@render reply?.()}
 				{/if}
@@ -129,14 +132,6 @@
 		text-transform: uppercase;
 		border-bottom: 5px double var(--black);
 		padding-bottom: 1rem;
-	}
-
-	.compose {
-		display: block;
-		margin-block: 1rem;
-		color: var(--accent);
-		font-size: 1.25rem;
-		font-weight: 700;
 	}
 
 	.thread {

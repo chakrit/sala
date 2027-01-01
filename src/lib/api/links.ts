@@ -1,14 +1,12 @@
 import { resolve } from '$app/paths'
-import type { Page } from '@sveltejs/kit'
 
 export const messages = () => resolve('/')
-export const inboxRoute = '/inbox/[[id]]'
-export const allDirectRoute = '/inbox/all/[[id]]'
-export const composeRoute = '/inbox/new'
-export const inbox = () => resolve(inboxRoute, {})
-export const allDirect = () => resolve(allDirectRoute, {})
-export const compose = () => resolve(composeRoute)
-export const direct = (id: number) => resolve(inboxRoute, { id: String(id) })
+export const thread = (id: number) => resolve('/threads/[id]', { id: String(id) })
+export const inbox = () => resolve('/inbox/[[id]]', {})
+export const direct = (id: number) => resolve('/inbox/[[id]]', { id: String(id) })
+export const allDirect = () => resolve('/inbox/all/[[id]]', {})
+export const anyDirect = (id: number) => resolve('/inbox/all/[[id]]', { id: String(id) })
+export const compose = () => resolve('/inbox/new')
 export const tokens = () => resolve('/tokens')
 export const profile = () => resolve('/profile')
 export const login = () => resolve('/login')
@@ -22,15 +20,12 @@ export function attachment(id: string) {
   return resolve('/files/[id]', { id })
 }
 
-export function conversation(id: number, current: Pick<Page, 'route' | 'url'>, after?: number) {
-  const path = current.route.id === allDirectRoute
-    ? resolve(allDirectRoute, { id: String(id) })
-    : current.route.id === inboxRoute ? direct(id) : resolve('/threads/[id]', { id: String(id) })
-  const query = new URLSearchParams(current.url.search)
+export function threadPage(address: string, current: URL, after?: number) {
+  const query = new URLSearchParams(current.search)
   query.delete('after')
   if (after !== undefined) query.set('after', String(after))
 
-  return query.size ? `${path}?${query}` : path
+  return query.size ? `${address}?${query}` : address
 }
 
 export function olderThreads(board: string, before: number, anchor: number) {

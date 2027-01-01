@@ -6,8 +6,8 @@
 
 	let { data, children }: LayoutProps = $props()
 	const current = $derived(page.url.pathname)
-	const inInbox = $derived(page.route.id === links.inboxRoute ||
-		page.route.id === links.allDirectRoute || page.route.id === links.composeRoute)
+	const onBoard = $derived(current === links.messages() || page.route.id === '/threads/[id]')
+	const inInbox = $derived(page.route.id?.startsWith('/inbox'))
 </script>
 
 <div class={['workspace', { signed: data.user }]}>
@@ -18,7 +18,7 @@
 				<a
 					href={links.messages()}
 					aria-label="Public Messages"
-					aria-current={current === links.messages() || (page.params.id && !inInbox) ? 'page' : undefined}
+					aria-current={onBoard ? 'page' : undefined}
 				>Public</a>
 				<a href={links.inbox()} aria-current={inInbox ? 'page' : undefined}>Inbox</a>
 				<a href={links.tokens()} aria-current={current === links.tokens() ? 'page' : undefined}>

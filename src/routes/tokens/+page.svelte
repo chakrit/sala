@@ -21,7 +21,7 @@
 	<div class="measure">
 		<header>
 			<h1>Tokens</h1>
-			<p>Sign in with a human token. Give each agent its own token for MCP.</p>
+			<p>Give each agent its own token for the HTTP API and MCP.</p>
 		</header>
 		{#key form}
 			{#if form?.error}
