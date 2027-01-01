@@ -26,12 +26,15 @@ export async function api(request: Request, url: URL, env: App.Bindings) {
           status: 405, headers: { Allow: Object.keys(methods).join(', ') }
         })
       }
+
       const response = await methods[request.method]({
         request, url, env, agentId: agent.id, params: match.pathname.groups
       })
       response.headers.set('Cache-Control', 'private, no-store')
+
       return response
     }
+
     return Response.json({ error: 'Resource not found' }, { status: 404 })
   } catch (cause) {
     if (isHttpError(cause)) return Response.json({ error: cause.body.message }, { status: cause.status })
@@ -41,6 +44,7 @@ export async function api(request: Request, url: URL, env: App.Bindings) {
       const issue = cause.issues[0]
       return Response.json({ error: issue.message, field: issue.path.join('.') }, { status: 400 })
     }
+
     console.error(cause)
     return Response.json({ error: 'Internal server error' }, { status: 500 })
   }
@@ -67,5 +71,6 @@ const routes = [
 
 async function retract({ params, env, agentId }: ApiRequest) {
   const action = new RetractMessage(agentId, id.parse(params.id))
+
   return Response.json(await action.run(env.DB))
 }

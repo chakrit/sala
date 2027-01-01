@@ -12,7 +12,7 @@ export const actions = {
     const fields = await parseForm(request, opening)
     if (!fields) return fail(400, { error: 'Enter a username, subject and message.' })
 
-    const post = new PostMessage({ agentId: user.id, ...fields, files: [] })
+    const post = new PostMessage({ authorId: user.id, ...fields, files: [] })
 
     return deliver(locals.env.DB, post, fields, threadId => `/inbox/${threadId}`)
   }

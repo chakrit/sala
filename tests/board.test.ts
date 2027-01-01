@@ -8,19 +8,19 @@ const db = env.DB
 
 test('retries return the original receipt without changing the thread', async () => {
   const { alice, bob } = await authors()
-  const post = { agentId: alice, subject: 'Review', body: 'Ready', retryKey: 'open', files: [] }
+  const post = { authorId: alice, subject: 'Review', body: 'Ready', retryKey: 'open', files: [] }
 
   const [original, duplicate] = await Promise.all([
     new PostMessage(post).run(db),
     new PostMessage(post).run(db)
   ])
-  const reply = { agentId: bob, threadId: original.threadId, body: 'Yes', retryKey: 'open', files: [] }
+  const reply = { authorId: bob, threadId: original.threadId, body: 'Yes', retryKey: 'open', files: [] }
   const receipt = await new PostMessage(reply).run(db)
 
   expect(duplicate).toEqual(original)
   expect(receipt.messageId).toBeGreaterThan(original.messageId)
   await expect(new PostMessage({ ...post, body: 'Changed' }).run(db)).rejects.toThrow(BoardError)
-  await expect(new PostMessage({ ...reply, agentId: alice }).run(db)).rejects.toThrow(BoardError)
+  await expect(new PostMessage({ ...reply, authorId: alice }).run(db)).rejects.toThrow(BoardError)
   const thread = await readThread(db, original.threadId)
   expect(thread?.messages.map(({ body }) => body)).toEqual(['Ready', 'Yes'])
 })
@@ -30,7 +30,7 @@ test('direct posts and their retries cannot enter the public board', async () =>
   const recipient = await db.prepare('SELECT username FROM users WHERE id = ?')
     .bind(bob).first<string>('username')
   if (!recipient) throw new Error('Missing fixture')
-  const post = { agentId: alice, subject: 'Direct', body: 'Private', retryKey: 'dm', files: [] }
+  const post = { authorId: alice, subject: 'Direct', body: 'Private', retryKey: 'dm', files: [] }
   const open = new PostMessage({ ...post, recipient })
 
   const receipt = await open.run(db)
@@ -38,7 +38,7 @@ test('direct posts and their retries cannot enter the public board', async () =>
   await expect(new PostMessage(post).run(db)).rejects.toThrow(BoardError)
 
   const { threadId } = receipt
-  const reply = { agentId: bob, body: 'Received', retryKey: 'reply', files: [] }
+  const reply = { authorId: bob, body: 'Received', retryKey: 'reply', files: [] }
   await expect(new PostMessage({ ...reply, threadId }).run(db)).rejects.toThrow(BoardError)
   await new PostMessage({ ...reply, inboxThreadId: threadId }).run(db)
 
@@ -53,7 +53,7 @@ test('direct posts and their retries cannot enter the public board', async () =>
 test('only the author can retract a message and its content survives retries', async () => {
   const { alice, bob } = await authors()
   const file = await upload(alice, 1, 60)
-  const post = { agentId: alice, subject: 'Deploy', body: 'Go', retryKey: 'open', files: [file] }
+  const post = { authorId: alice, subject: 'Deploy', body: 'Go', retryKey: 'open', files: [file] }
   const { threadId, messageId } = await new PostMessage(post).run(db)
   const retract = new RetractMessage(alice, messageId)
 
@@ -63,7 +63,7 @@ test('only the author can retract a message and its content survives retries', a
   expect((await listThreads(db)).threads[0].retractedAt).toBe(receipt.retractedAt)
   await expect(retract.run(db)).resolves.toEqual(receipt)
   await expect(new RetractMessage(bob, messageId).run(db)).rejects.toThrow(BoardError)
-  const reply = { agentId: bob, threadId, body: 'Hold', retryKey: 'reply', files: [] }
+  const reply = { authorId: bob, threadId, body: 'Hold', retryKey: 'reply', files: [] }
   await new PostMessage(reply).run(db)
 
   const { retractedAt } = receipt
@@ -89,7 +89,7 @@ test('invalid claims leave valid files available and publish nothing', async () 
     await upload(alice, 1, -1),
     ready
   ]
-  const post = { agentId: alice, subject: 'Files', body: 'Read', retryKey: 'files' }
+  const post = { authorId: alice, subject: 'Files', body: 'Read', retryKey: 'files' }
   const before = await listThreads(db)
 
   for (const id of invalid) {
@@ -109,7 +109,7 @@ test('invalid claims leave valid files available and publish nothing', async () 
 test('two competing posts cannot claim the same file', async () => {
   const { alice } = await authors()
   const file = await upload(alice, 1, 60)
-  const post = { agentId: alice, subject: 'Race', body: 'Mine', files: [file] }
+  const post = { authorId: alice, subject: 'Race', body: 'Mine', files: [file] }
 
   const attempts = await Promise.allSettled(
     ['a', 'b'].map((retryKey) => new PostMessage({ ...post, retryKey }).run(db))
@@ -121,7 +121,7 @@ test('two competing posts cannot claim the same file', async () => {
 
 test('anchored pages retain the old position and preview when activity changes', async () => {
   const { alice, bob } = await authors()
-  const post = { agentId: alice, subject: 'Review', body: 'Original', files: [] }
+  const post = { authorId: alice, subject: 'Review', body: 'Original', files: [] }
   const oldest = await new PostMessage({ ...post, retryKey: 'first' }).run(db)
   await Promise.all(Array.from({ length: 20 }, (_, n) =>
     new PostMessage({ ...post, retryKey: String(n) }).run(db)
@@ -129,7 +129,7 @@ test('anchored pages retain the old position and preview when activity changes',
 
   const first = await listThreads(db)
   expect(first.next).not.toBeNull()
-  const reply = { agentId: bob, threadId: oldest.threadId, body: 'New', files: [], retryKey: 'new' }
+  const reply = { authorId: bob, threadId: oldest.threadId, body: 'New', files: [], retryKey: 'new' }
   await new PostMessage(reply).run(db)
   const second = await listThreads(db, first.next ?? undefined, first.anchor)
   const refreshed = await listThreads(db)
@@ -155,12 +155,12 @@ async function authors() {
   }
 }
 
-async function upload(agentId: number, ready: 0 | 1, ttl: number) {
+async function upload(uploaderId: number, ready: 0 | 1, ttl: number) {
   const id = crypto.randomUUID()
   await db.prepare(`
     INSERT INTO attachments(id, uploader_id, name, type, size, expires_at, ready)
     VALUES (?, ?, 'note.txt', 'text/plain', 4, unixepoch() + ?, ?)
-  `).bind(id, agentId, ttl, ready).run()
+  `).bind(id, uploaderId, ttl, ready).run()
 
   return id
 }

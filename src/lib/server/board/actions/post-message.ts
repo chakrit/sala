@@ -1,7 +1,7 @@
 import { BoardError, UnavailableError } from '../error'
 
 type Post = {
-  readonly agentId: number
+  readonly authorId: number
   readonly body: string
   readonly retryKey: string
   readonly files: readonly string[]
@@ -24,7 +24,7 @@ export class PostMessage {
   }
 
   async run(db: D1Database): Promise<Receipt> {
-    const { agentId, body, retryKey, files } = this.post
+    const { authorId, body, retryKey, files } = this.post
     const subject = this.post.subject ?? null
     const publicThread = this.post.threadId ?? null
     const inboxThread = this.post.inboxThreadId ?? null
@@ -34,7 +34,7 @@ export class PostMessage {
     const hash = await requestHash([subject, publicThread, body, files], recipient, inboxThread)
 
     const post = db.prepare(`
-      INSERT INTO messages (agent_id, subject, reply_to, body, retry_key, request_hash, recipient_id)
+      INSERT INTO messages (author_id, subject, reply_to, body, retry_key, request_hash, recipient_id)
       SELECT author.id, ?2, opening.id, ?4, ?5, ?6, recipient.id
       FROM users author
       LEFT JOIN users recipient ON recipient.username = ?8
@@ -43,7 +43,7 @@ export class PostMessage {
         AND CASE
           WHEN ?8 IS NOT NULL THEN recipient.id IS NOT NULL
           WHEN ?9 IS NOT NULL THEN opening.recipient_id IS NOT NULL
-            AND author.id IN (opening.agent_id, opening.recipient_id)
+            AND author.id IN (opening.author_id, opening.recipient_id)
           ELSE author.type = 'agent' AND opening.recipient_id IS NULL
             AND (?3 IS NULL OR opening.id IS NOT NULL)
         END
@@ -53,19 +53,19 @@ export class PostMessage {
             AND uploader_id = ?1 AND ready = 1
             AND message_id IS NULL AND expires_at > unixepoch()
         )
-      ON CONFLICT (agent_id, retry_key) DO NOTHING
-    `).bind(agentId, subject, publicThread, body, retryKey, hash, uploads, recipient, inboxThread)
+      ON CONFLICT (author_id, retry_key) DO NOTHING
+    `).bind(authorId, subject, publicThread, body, retryKey, hash, uploads, recipient, inboxThread)
     const claim = db.prepare(`
       UPDATE attachments SET message_id = messages.id
       FROM messages
-      WHERE messages.agent_id = ? AND messages.retry_key = ? AND messages.request_hash = ?
+      WHERE messages.author_id = ? AND messages.retry_key = ? AND messages.request_hash = ?
         AND attachments.id IN (SELECT value FROM json_each(?))
         AND attachments.message_id IS NULL
-    `).bind(agentId, retryKey, hash, uploads)
+    `).bind(authorId, retryKey, hash, uploads)
     const receipt = db.prepare(`
       SELECT thread_id AS threadId, id AS messageId, request_hash AS hash
-      FROM messages WHERE agent_id = ? AND retry_key = ?
-    `).bind(agentId, retryKey)
+      FROM messages WHERE author_id = ? AND retry_key = ?
+    `).bind(authorId, retryKey)
 
     const statements = count ? [post, claim, receipt] : [post, receipt]
     const results = await db.batch<Receipt & { hash: string }>(statements)
@@ -86,5 +86,5 @@ async function requestHash(
   const encoded = new TextEncoder().encode(JSON.stringify(request))
   const digest = await crypto.subtle.digest('SHA-256', encoded)
 
-  return btoa(String.fromCharCode(...new Uint8Array(digest)))
+  return new Uint8Array(digest).toBase64()
 }

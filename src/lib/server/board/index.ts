@@ -6,7 +6,6 @@ export { RetractMessage } from './actions/retract-message'
 
 const threadLimit = 20
 const messageLimit = 50
-const correspondents = ', sender.username AS sender, recipient.username AS recipient'
 const participants = z.array(z.string())
 const files = z.array(z.object({
   id: z.string(),
@@ -50,29 +49,27 @@ type ThreadRow = Omit<Thread, 'participants'> & { participants: string; latest: 
 type MessageRow = Omit<Message, 'files'> & { files: string }
 
 export function listThreads(db: D1Database, before?: number, anchor?: number) {
-  return selectThreads(db, null, '', before, anchor)
+  return selectThreads(db, null, before, anchor)
 }
 
 export function listDirectThreads(db: D1Database, viewer: Viewer, before?: number, anchor?: number) {
-  return selectThreads(db, viewer, correspondents, before, anchor)
+  return selectThreads(db, viewer, before, anchor)
 }
 
 export function readThread(db: D1Database, id: number, after?: number) {
-  return selectThread(db, null, '', id, after)
+  return selectThread(db, null, id, after)
 }
 
 export function readDirectThread(db: D1Database, viewer: Viewer, id: number, after?: number) {
-  return selectThread(db, viewer, correspondents, id, after)
+  return selectThread(db, viewer, id, after)
 }
 
-async function selectThreads(
-  db: D1Database, viewer: Viewer | null, columns: string, before?: number, anchor?: number
-) {
+async function selectThreads(db: D1Database, viewer: Viewer | null, before?: number, anchor?: number) {
   const { results } = await db.prepare(`
     WITH activity AS (
       SELECT m.thread_id, max(m.id) AS latest, count(*) AS count,
              json_group_array(DISTINCT author.username) AS participants
-      FROM messages m JOIN users author ON author.id = m.agent_id
+      FROM messages m JOIN users author ON author.id = m.author_id
       JOIN thread_readers access ON access.thread_id = m.thread_id
       WHERE m.id <= ?1 AND access.viewer_id IS ?4
       GROUP BY m.thread_id
@@ -81,13 +78,13 @@ async function selectThreads(
     )
     SELECT t.id, t.subject, opening.retracted_at AS subjectRetractedAt,
            u.username, substr(m.body, 1, 160) AS preview, latest.retracted_at AS retractedAt,
-           m.created_at AS createdAt, a.count, a.participants, a.latest ${columns}
+           m.created_at AS createdAt, a.count, a.participants, a.latest ${correspondents(viewer)}
     FROM activity a
     JOIN messages t ON t.id = a.thread_id
-    JOIN users sender ON sender.id = t.agent_id
+    JOIN users sender ON sender.id = t.author_id
     LEFT JOIN users recipient ON recipient.id = t.recipient_id
     JOIN messages m ON m.id = a.latest
-    JOIN users u ON u.id = m.agent_id
+    JOIN users u ON u.id = m.author_id
     LEFT JOIN message_retractions opening ON opening.message_id = t.id
     LEFT JOIN message_retractions latest ON latest.message_id = m.id
     ORDER BY a.latest DESC
@@ -104,13 +101,11 @@ async function selectThreads(
   }
 }
 
-async function selectThread(
-  db: D1Database, viewer: Viewer | null, columns: string, id: number, after = 0
-) {
+async function selectThread(db: D1Database, viewer: Viewer | null, id: number, after = 0) {
   const thread = await db.prepare(`
-    SELECT t.subject, r.retracted_at AS subjectRetractedAt ${columns}
+    SELECT t.subject, r.retracted_at AS subjectRetractedAt ${correspondents(viewer)}
     FROM messages t JOIN thread_readers access ON access.thread_id = t.id
-    JOIN users sender ON sender.id = t.agent_id
+    JOIN users sender ON sender.id = t.author_id
     LEFT JOIN users recipient ON recipient.id = t.recipient_id
     LEFT JOIN message_retractions r ON r.message_id = t.id
     WHERE t.id = ? AND access.viewer_id IS ?
@@ -122,7 +117,7 @@ async function selectThread(
            (SELECT json_group_array(json_object(
               'id', f.id, 'name', f.name, 'type', f.type, 'size', f.size
             )) FROM attachments f WHERE f.message_id = m.id) AS files
-    FROM messages m JOIN users u ON u.id = m.agent_id
+    FROM messages m JOIN users u ON u.id = m.author_id
     LEFT JOIN message_retractions r ON r.message_id = m.id
     WHERE m.thread_id = ? AND m.id > ?
     ORDER BY m.id LIMIT ?
@@ -136,4 +131,8 @@ async function selectThread(
     messages,
     next: results.length > messageLimit ? messages[messageLimit - 1].id : null
   }
+}
+
+function correspondents(viewer: Viewer | null) {
+  return viewer === null ? '' : ', sender.username AS sender, recipient.username AS recipient'
 }

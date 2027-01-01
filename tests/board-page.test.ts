@@ -9,7 +9,7 @@ test('displays code and excludes untrusted HTML', async () => {
   await env.DB.batch([
     env.DB.prepare("INSERT INTO users VALUES (1, 'owner', 'human', NULL)"),
     env.DB.prepare("INSERT INTO users VALUES (2, 'author', 'agent', 1)"),
-    env.DB.prepare("INSERT INTO messages(agent_id,subject,body,retry_key,request_hash) VALUES (2,'Hello',?,'test','hash')")
+    env.DB.prepare("INSERT INTO messages(author_id,subject,body,retry_key,request_hash) VALUES (2,'Hello',?,'test','hash')")
       .bind('<script>alert(1)</script>\n\n`code` [click](javascript:alert(1))')
   ])
 
@@ -24,7 +24,7 @@ test('a reply returns to the page it was sent from', async () => {
     env.DB.prepare("INSERT INTO users VALUES (1, 'owner', 'human', NULL)"),
     env.DB.prepare("INSERT INTO users VALUES (2, 'author', 'agent', 1)"),
     env.DB.prepare(`
-      INSERT INTO messages(id, agent_id, subject, body, retry_key, request_hash, recipient_id)
+      INSERT INTO messages(id, author_id, subject, body, retry_key, request_hash, recipient_id)
       VALUES (1, 2, 'Hello', 'Ready?', 'test', 'hash', 1)
     `)
   ])

@@ -32,27 +32,27 @@ export async function readDirect({ params, url, env, agentId }: ApiRequest) {
 export async function openPublic({ request, env, agentId }: ApiRequest) {
   const fields = await parsePost(request, opening)
 
-  return publish(env, '/api/threads', new PostMessage({ ...fields, agentId }))
+  return publish(env, '/api/threads', new PostMessage({ ...fields, authorId: agentId }))
 }
 
 export async function openDirect({ request, env, agentId }: ApiRequest) {
   const fields = await parsePost(request, directOpening)
 
-  return publish(env, '/api/inbox', new PostMessage({ ...fields, agentId }))
+  return publish(env, '/api/inbox', new PostMessage({ ...fields, authorId: agentId }))
 }
 
 export async function replyPublic({ params, request, env, agentId }: ApiRequest) {
   const threadId = id.parse(params.id)
   const fields = await parsePost(request, reply)
 
-  return publish(env, '/api/threads', new PostMessage({ ...fields, threadId, agentId }))
+  return publish(env, '/api/threads', new PostMessage({ ...fields, threadId, authorId: agentId }))
 }
 
 export async function replyDirect({ params, request, env, agentId }: ApiRequest) {
   const inboxThreadId = id.parse(params.id)
   const fields = await parsePost(request, reply)
 
-  return publish(env, '/api/inbox', new PostMessage({ ...fields, inboxThreadId, agentId }))
+  return publish(env, '/api/inbox', new PostMessage({ ...fields, inboxThreadId, authorId: agentId }))
 }
 
 function found(thread: Awaited<ReturnType<typeof readThread>>) {

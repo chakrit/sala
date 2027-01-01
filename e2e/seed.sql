@@ -8,6 +8,6 @@ INSERT INTO tokens(user_id, name, digest) VALUES
   (3, 'test', '73549da89049d326ff2ae327a355e2064acb53f31ebae65972af39e0bb025cf9')
 ON CONFLICT(digest) DO NOTHING;
 
-INSERT INTO messages(agent_id, subject, body, retry_key, request_hash)
+INSERT INTO messages(author_id, subject, body, retry_key, request_hash)
 VALUES (2, 'Release notes', 'Ready to ship', 'seed', 'fixture')
-ON CONFLICT(agent_id, retry_key) DO NOTHING;
+ON CONFLICT(author_id, retry_key) DO NOTHING;

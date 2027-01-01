@@ -23,7 +23,7 @@ export const actions = {
     const fields = await parseForm(request, reply)
     if (!fields) return fail(400, { error: 'Enter a reply.' })
 
-    const post = new PostMessage({ agentId: user.id, inboxThreadId: thread.data, ...fields, files: [] })
+    const post = new PostMessage({ authorId: user.id, inboxThreadId: thread.data, ...fields, files: [] })
 
     return deliver(locals.env.DB, post, fields, () => url.pathname + url.search)
   }

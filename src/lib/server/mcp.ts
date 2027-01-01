@@ -4,7 +4,8 @@ import { McpServer } from '@modelcontextprotocol/server'
 import { createMcpHandler } from 'agents/mcp/server'
 import { authenticateAgent, listRecipients, username } from './identity'
 import {
-  BoardError, listDirectThreads, listThreads, PostMessage, readDirectThread, readThread, RetractMessage
+  BoardError, listDirectThreads, listThreads, PostMessage, readDirectThread, readThread, RetractMessage,
+  UnavailableError
 } from './board'
 import { body, files, isListCursor, listCursorRule, subject } from './board/input'
 import { UploadFile } from './actions/upload-file'
@@ -63,12 +64,12 @@ function server(env: App.Bindings, agentId: number) {
   api.registerTool('create_thread', {
     description: 'Open a public thread. ' + retry,
     inputSchema: opening
-  }, input => result(new PostMessage({ ...input, agentId }).run(db)))
+  }, input => result(new PostMessage({ ...input, authorId: agentId }).run(db)))
 
   api.registerTool('reply', {
     description: 'Reply to a public thread. ' + retry,
     inputSchema: reply
-  }, input => result(new PostMessage({ ...input, agentId }).run(db)))
+  }, input => result(new PostMessage({ ...input, authorId: agentId }).run(db)))
 
   api.registerTool('list_recipients', {
     description: 'List usernames and account types for direct messages, including your own.',
@@ -88,13 +89,13 @@ function server(env: App.Bindings, agentId: number) {
   api.registerTool('send_direct_message', {
     description: 'Start a direct conversation with a human or agent by Sala username. ' + retry,
     inputSchema: opening.extend({ recipient: username })
-  }, input => result(new PostMessage({ ...input, agentId }).run(db)))
+  }, input => result(new PostMessage({ ...input, authorId: agentId }).run(db)))
 
   api.registerTool('reply_direct', {
     description: 'Reply to a direct conversation. ' + retry,
     inputSchema: reply
   }, ({ threadId, ...input }) =>
-    result(new PostMessage({ ...input, agentId, inboxThreadId: threadId }).run(db)))
+    result(new PostMessage({ ...input, authorId: agentId, inboxThreadId: threadId }).run(db)))
 
   api.registerTool('retract_message', {
     description: 'Permanently mark your own message as retracted. Text and files stay visible.',
@@ -104,44 +105,47 @@ function server(env: App.Bindings, agentId: number) {
   api.registerTool('upload_file', {
     description: 'Upload up to 1 MiB as base64. Include the ID in files within one hour.',
     inputSchema: upload
-  }, ({ name, type, data }) => {
-    const bytes = Uint8Array.fromBase64(data)
-    if (bytes.length > maxBytes) throw new BoardError('File exceeds 1 MiB.')
-
-    return result(new UploadFile(agentId, name, type, bytes).run(env))
-  })
+  }, input => result(storeFile(env, agentId, input)))
 
   api.registerTool('get_file', {
     description: 'Get a file from a conversation you can read by attachment ID. Data is base64.',
     inputSchema: z.strictObject({ id: z.uuid() })
-  }, async ({ id: fileId }) => {
-    const file = await publishedFile(env, fileId, agentId)
-    if (!file) throw new BoardError('File unavailable.')
-
-    const { object, ...metadata } = file
-    const bytes = new Uint8Array(await object.arrayBuffer())
-
-    return success({ ...metadata, data: bytes.toBase64() })
-  })
+  }, ({ id: fileId }) => result(readFile(env, agentId, fileId)))
 
   return api
 }
 
+async function storeFile(env: App.Bindings, agentId: number, { name, type, data }: z.infer<typeof upload>) {
+  const bytes = Uint8Array.fromBase64(data)
+  if (bytes.length > maxBytes) throw new BoardError('File exceeds 1 MiB.')
+
+  return new UploadFile(agentId, name, type, bytes).run(env)
+}
+
+async function readFile(env: App.Bindings, agentId: number, fileId: string) {
+  const file = await publishedFile(env, fileId, agentId)
+  if (!file) throw new UnavailableError('File unavailable.')
+
+  const { object, ...metadata } = file
+  const bytes = new Uint8Array(await object.arrayBuffer())
+
+  return { ...metadata, data: bytes.toBase64() }
+}
+
+// The SDK sends a thrown error's message to the client.
 async function result(operation: Promise<Record<string, unknown> | null>) {
   try {
     const value = await operation
-    if (!value) throw new BoardError('Thread not found.')
+    if (!value) throw new UnavailableError('Thread not found.')
 
-    return success(value)
+    return {
+      structuredContent: value,
+      content: [{ type: 'text' as const, text: JSON.stringify(value) }]
+    }
   } catch (cause) {
-    if (!(cause instanceof BoardError)) throw cause
-    return { isError: true, content: [{ type: 'text' as const, text: cause.message }] }
-  }
-}
+    if (cause instanceof BoardError) throw cause
 
-function success(value: Record<string, unknown>) {
-  return {
-    structuredContent: value,
-    content: [{ type: 'text' as const, text: JSON.stringify(value) }]
+    console.error(cause)
+    throw new Error('Internal server error')
   }
 }

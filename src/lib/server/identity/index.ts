@@ -31,8 +31,9 @@ export async function authenticate(db: D1Database, secret: string): Promise<User
 }
 
 export async function authenticateAgent(db: D1Database, request: Request) {
-  const bearer = /^Bearer (sala_[a-f0-9]{64})$/i.exec(request.headers.get('Authorization') ?? '')
+  const bearer = /^Bearer (\S+)$/i.exec(request.headers.get('Authorization') ?? '')
   const user = bearer ? await authenticate(db, bearer[1]) : null
+
   return user?.type === 'agent' ? user : null
 }
 
@@ -52,10 +53,10 @@ export async function listRecipients(db: D1Database) {
 export async function listCredentials(db: D1Database, ownerId: number) {
   const [users, tokens] = await Promise.all([
     db.prepare(`
-      SELECT id, username, type FROM users
+      SELECT id, username FROM users
       WHERE id = ?1 OR owner_id = ?1
       ORDER BY username
-    `).bind(ownerId).all<Omit<User, 'tokenId'>>(),
+    `).bind(ownerId).all<Pick<User, 'id' | 'username'>>(),
     db.prepare(`
       SELECT t.id, u.username, t.name, t.created_at AS createdAt
       FROM tokens t JOIN users u ON u.id = t.user_id
