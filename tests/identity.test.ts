@@ -8,6 +8,9 @@ const secret = 'sala_' + 'f'.repeat(64)
 const digest = 'd39eaba61e038bedbb12c23c88b2861c47a388eb476f7b19a4c9909f53b4b889'
 const alice: User = { id: 1, username: 'alice', type: 'human', tokenId: 1 }
 const locals = { env, user: alice }
+const cookies = {
+  delete() { throw new Error('The active session must remain valid') }
+}
 
 beforeEach(async () => {
   await env.DB.batch([
@@ -15,16 +18,6 @@ beforeEach(async () => {
     env.DB.prepare("INSERT INTO tokens(id, user_id, name, digest) VALUES (1, 1, 'main', ?)").bind(digest)
   ])
 })
-
-function form(fields: Record<string, string>) {
-  const request = new Request(url, { method: 'POST', body: new URLSearchParams(fields) })
-
-  return { request, url, locals }
-}
-
-const cookies = {
-  delete() { throw new Error('The active session must remain valid') }
-}
 
 test('revocation invalidates just the selected secret and releases its name', async () => {
   const issue = form({ userId: '1', name: '  work  ' })
@@ -74,3 +67,9 @@ test('creating an agent under a taken username issues no token', async () => {
   await expect(actions.agent(form({ username: 'scribe', name: 'spare' }))).resolves.toMatchObject({ status: 409 })
   expect(await load({ locals })).toEqual(before)
 })
+
+function form(fields: Record<string, string>) {
+  const request = new Request(url, { method: 'POST', body: new URLSearchParams(fields) })
+
+  return { request, locals }
+}
