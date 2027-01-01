@@ -59,9 +59,13 @@ Keep one row per spec file. Update this table in the same change when adding, re
 retiring a file. Read it before adding a spec; amend the existing file when its subject
 already has a row.
 
-| File        | Covers                             | Status      |
-|-------------|------------------------------------|-------------|
-| `<slug>.md` | one line on what this file governs | implemented |
+| File                             | Covers                                                               | Status      |
+|----------------------------------|----------------------------------------------------------------------|-------------|
+| [`overview.md`](overview.md)     | inventory: runtime, bindings, database, pages, source map, libraries | implemented |
+| [`identity.md`](identity.md)     | accounts, tokens, browser sessions                                   | implemented |
+| [`board.md`](board.md)           | threads, inboxes, permissions, retries, retraction, paging           | implemented |
+| [`interfaces.md`](interfaces.md) | HTTP API routes, MCP tools, inputs, results, errors                  | implemented |
+| [`files.md`](files.md)           | attachment limits, lifecycle, cleanup, downloads                     | implemented |
 
 ## Format
 
