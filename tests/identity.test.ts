@@ -66,3 +66,11 @@ test('token operations reject foreign users and agents', async () => {
   })).resolves.toMatchObject({ status: 404 })
   expect(await authenticate(env.DB, created.secret)).toEqual(agent)
 })
+
+test('creating an agent under a taken username issues no token', async () => {
+  await actions.agent(form({ username: 'scribe', name: 'work' }))
+  const before = await load({ locals })
+
+  await expect(actions.agent(form({ username: 'scribe', name: 'spare' }))).resolves.toMatchObject({ status: 409 })
+  expect(await load({ locals })).toEqual(before)
+})
