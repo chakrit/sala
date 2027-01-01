@@ -3,7 +3,6 @@
   "compilerOptions": {
     "strict": true,
     "skipLibCheck": true,
-    "moduleResolution": "bundler",
     "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types", "node"]
   }
 }

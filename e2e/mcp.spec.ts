@@ -15,8 +15,8 @@ test('MCP rejects anonymous and human callers while the web rejects an agent coo
   })
 
   expect(anonymous.status()).toBe(401)
-  expect([401, 403]).toContain(human.status())
-  expect([302, 303]).toContain(agent.status())
+  expect(human.status()).toBe(401)
+  expect(agent.status()).toBe(303)
   expect(new URL(agent.headers().location, agent.url()).pathname).toBe('/login')
 })
 
